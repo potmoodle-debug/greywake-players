@@ -5,34 +5,70 @@
 })(typeof window==='object'?window:globalThis,function(){
  const labels={local:'Known locally',visited:'Personally visited',reported:'Reported to you',rumoured:'Rumour',inferred:'Inferred'};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const rank={visited:0,local:1,reported:2,rumoured:3,inferred:4};
+ const rank={visited:0,local:1,reported:2,rumoured:3,inferred:4,unknown:5};
+ const byFamiliarity=(a,b)=>rank[a.familiarity]-rank[b.familiarity]||a.title.localeCompare(b.title);
  function places(records){
   return records.filter(r=>r.category==='Locations'&&r.claims?.length).map(r=>{
    const observations=r.claims.filter(c=>c.geography&&Object.hasOwn(labels,c.geography.familiarity)).map(c=>({id:c.id,revision:c.revision,visibility:c.visibility,certainty:c.certainty,...c.geography})).sort((a,b)=>rank[a.familiarity]-rank[b.familiarity]);
    const primary=observations[0];
    return {key:r.recordKey,title:r.title,region:primary?.region||'Location details unknown',familiarity:primary?.familiarity||'unknown',observations};
-  }).sort((a,b)=>a.title.localeCompare(b.title));
+  }).sort(byFamiliarity);
  }
  function groups(records){
   const grouped=new Map();
   for(const p of places(records)){if(!grouped.has(p.region))grouped.set(p.region,[]);grouped.get(p.region).push(p)}
-  return [...grouped].map(([label,items])=>({label,items})).sort((a,b)=>a.label.localeCompare(b.label));
+  return [...grouped].map(([label,items])=>({label,items})).sort((a,b)=>rank[a.items[0].familiarity]-rank[b.items[0].familiarity]||a.label.localeCompare(b.label));
  }
  function locationInfo(record){
   if(!record||record.category!=='Locations')return '';
   const p=places([record])[0];if(!p)return '';
   return '<section class="travel-evidence"><div class="related-kicker">YOUR GEOGRAPHICAL KNOWLEDGE</div><h2>What you know of this place</h2>'+p.observations.map(o=>'<article class="personal-card"><div class="personal-tag">'+esc(labels[o.familiarity])+' · '+esc(o.certainty)+'</div><strong>'+esc(o.region)+'</strong>'+[['Direction',o.direction],['Landmark',o.landmark],['Route or experience',o.guidance],['Travel time',o.travelTime],['Conditions',o.conditions]].filter(([,v])=>v).map(([k,v])=>'<p><strong>'+esc(k)+':</strong> '+esc(v)+'</p>').join('')+'</article>').join('')+(p.observations.length?'':'<p>You know of this place, but no geographical detail has been established for you.</p>')+'</section>';
  }
- function html(records,{status='ready',href=k=>'#/record/'+encodeURIComponent(k)}={}){
-  if(status==='error')return '<section class="travel-evidence"><h2>Travel knowledge unavailable</h2><p>Your previous or another character’s knowledge will not be substituted.</p><button type="button" data-travel-retry>Retry</button></section>';
-  if(status!=='ready')return '<section class="travel-evidence"><h2>Loading your travel knowledge</h2><p>Retrieving your own places and routes…</p></section>';
-  const list=groups(records);
-  return '<section class="travel-guide"><div class="eyebrow">YOUR EXPERIENCE · NOT A MAP</div><h2>Places and routes</h2><p>These are descriptions your character knows. A reported direction is not a surveyed route. No positions, scale, complete route network or guaranteed travel times are implied.</p>'+(!list.length?'<p>No places have been established for your character yet.</p>':list.map(g=>'<section class="travel-region"><h3>'+esc(g.label)+'</h3><div class="related-grid">'+g.items.map(p=>'<a class="related-card travel-place" href="'+esc(href(p.key))+'"><small>'+esc(labels[p.familiarity]||'Location details unknown')+'</small><strong>'+esc(p.title)+'</strong><span>'+esc(p.observations[0]?.direction||p.observations[0]?.landmark||p.observations[0]?.guidance||'No reliable direction established.')+'</span><em>Open known details</em></a>').join('')+'</div></section>').join(''))+'</section>';
+ // Each character gets a fresh region state when the selected perspective changes.
+ // Keep collapse choices in memory only; never cache another character's places.
+ let identity=null,expanded=new Map();
+ function defaultOpen(group,index){return group.items.some(p=>p.familiarity==='visited')||index===0}
+ function regionOpen(group,index,preferences){return preferences.has(group.label)?preferences.get(group.label):defaultOpen(group,index)}
+ function counts(items){
+  const visited=items.filter(p=>p.familiarity==='visited').length;
+  const local=items.filter(p=>p.familiarity==='local').length;
+  const reported=items.filter(p=>['reported','rumoured','inferred'].includes(p.familiarity)).length;
+  return {visited,local,reported,unknown:items.length-visited-local-reported};
+ }
+ function countLabel(items){
+  const c=counts(items);
+  return [[c.visited,'visited'],[c.local,'local'],[c.reported,'leads'],[c.unknown,'uncertain']].filter(([n])=>n).map(([n,label])=>n+' '+label).join(' · ');
+ }
+ function card(p,href){
+  const o=p.observations[0],status=labels[p.familiarity]||'Location details unknown';
+  const summary=o?.landmark||o?.guidance||o?.direction||'No reliable geographical detail has been established.';
+  const tone=p.familiarity==='visited'?' thread-personal':p.familiarity==='rumoured'||p.familiarity==='inferred'?' thread-rumour':'';
+  const direction=o?.direction&&o.direction!==summary?'<span class="thread-direction">'+esc(o.direction)+'</span>':'';
+  const time=o?.travelTime?'<p class="thread-known travel-time">Remembered travel time: '+esc(o.travelTime)+'</p>':'';
+  return '<a class="thread-card travel-place travel-'+esc(p.familiarity)+tone+'" href="'+esc(href(p.key))+'"><div class="thread-card-image thread-card-image-fallback" aria-hidden="true"></div><div class="thread-card-shade" aria-hidden="true"></div><div class="thread-card-content"><div class="thread-topline"><span class="thread-status">'+esc(status)+'</span></div><h3>'+esc(p.title)+'</h3>'+direction+'<p class="thread-summary">'+esc(summary)+'</p>'+time+'<span class="travel-action">Open known details <span aria-hidden="true">→</span></span></div></a>';
+ }
+ function html(records,{status='ready',href=k=>'#/record/'+encodeURIComponent(k),preferences=new Map()}={}){
+  if(status==='error')return '<section class="travel-evidence travel-notice"><h2>Travel knowledge unavailable</h2><p>Your previous or another character’s knowledge will not be substituted.</p><button class="thread-open-all" type="button" data-travel-retry>Retry</button></section>';
+  if(status!=='ready')return '<section class="travel-evidence travel-notice"><h2>Loading your travel knowledge</h2><p>Retrieving your own places and routes…</p></section>';
+  const list=groups(records),all=list.flatMap(g=>g.items),c=counts(all);
+  return '<section class="travel-guide"><header class="travel-guide-intro"><div class="related-kicker">YOUR EXPERIENCE · NOT A MAP</div><h2>Places and routes</h2><p>Places you have visited, landmarks you know and directions you have heard. A reported direction is not a surveyed route. No exact positions or guaranteed travel times are implied.</p><div class="travel-stats" aria-label="Your geographical knowledge">'+[[c.visited,'Personally visited'],[c.local,'Known locally'],[c.reported,'Reports & leads'],[c.unknown,'Details unknown']].filter(([n,label])=>n||label==='Personally visited').map(([n,label])=>'<span><strong>'+n+'</strong> '+esc(label)+'</span>').join('')+'</div></header>'+(!list.length?'<p>No places have been established for your character yet.</p>':'<div class="travel-region-tools"><span>'+list.length+' '+(list.length===1?'region':'regions')+' · '+all.length+' known '+(all.length===1?'place':'places')+'</span><div><button type="button" class="thread-open-all" data-travel-regions="open">Expand all</button><button type="button" class="thread-open-all" data-travel-regions="close">Collapse all</button></div></div>'+list.map((g,i)=>'<details class="travel-region" data-travel-region="'+esc(g.label)+'"'+(regionOpen(g,i,preferences)?' open':'')+'><summary><div class="travel-region-heading"><h3>'+esc(g.label)+'</h3><span class="travel-region-meta">'+esc(countLabel(g.items))+'</span></div><span class="travel-region-count">'+g.items.length+' '+(g.items.length===1?'place':'places')+'</span><span class="travel-chevron" aria-hidden="true"></span></summary><div class="current-threads-grid travel-card-grid">'+g.items.map(p=>card(p,href)).join('')+'</div></details>').join(''))+'</section>';
  }
  function mount(root,view,href){
   if(!root)return;
   root._greywakeMapCleanup?.();
-  root.innerHTML=html(view?.list()||[],{status:view?.status||'error',href});
+  const selected=view?.identity||'';
+  if(selected!==identity){identity=selected;expanded=new Map();}
+  const preferences=expanded;
+  root.innerHTML=html(view?.list()||[],{status:view?.status||'error',href,preferences});
+  const regions=[...root.querySelectorAll('[data-travel-region]')];
+  for(const el of regions)el.addEventListener('toggle',()=>{
+   if(expanded===preferences&&root.contains(el))preferences.set(el.dataset.travelRegion,el.open);
+  });
+  root.querySelectorAll('[data-travel-regions]').forEach(button=>button.addEventListener('click',()=>{
+   if(expanded!==preferences)return;
+   const open=button.dataset.travelRegions==='open';
+   for(const el of regions){el.open=open;preferences.set(el.dataset.travelRegion,open);}
+  }));
   root.querySelector('[data-travel-retry]')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('greywake:knowledge-retry')));
  }
  return {places,groups,locationInfo,html,mount};

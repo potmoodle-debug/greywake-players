@@ -21,5 +21,26 @@ assert(!geo.html(v.list()).includes('<img'));assert(!geo.html(v.list()).includes
 const noGeo=r('Unplaced name',[{...c('no',g('Outer wastes','visited')),geography:undefined}]);assert(geo.places([noGeo])[0].familiarity==='unknown');
 const invalid=create();invalid.configure({managedRecordKeys:[],allowNewRecords:true,categories:['Locations'],load:async characterId=>({version:2,characterId,records:[r('Bad place',[c('bad',{...g('Outer wastes','visited'),x:3,y:4})])],relationships:[]})});assert(!await invalid.select('a'));assert.equal(invalid.status,'error');
 assert(geo.html([],{status:'error'}).includes('Retry'));v.clear();assert.equal(geo.places(v.list()).length,0);
+// Design contract: prioritize experience, use native disclosure controls and campaign card primitives.
+const mixed=[reported,home,hidden,future];
+const rendered=geo.html(mixed);
+assert(rendered.indexOf('Future settlement')<rendered.indexOf('Home district'));
+assert(rendered.indexOf('Home district')<rendered.indexOf('Far landmark'));
+assert(rendered.includes('thread-card travel-place'));
+assert(rendered.includes('thread-card-content'));
+assert(rendered.includes('thread-summary'));
+assert(rendered.includes('data-travel-regions="open"'));
+assert(rendered.includes('data-travel-regions="close"'));
+assert(rendered.includes('data-travel-region="Another region" open'));
+assert(rendered.includes('data-travel-region="Outer wastes">'));
+const collapsed=geo.html(mixed,{preferences:new Map([['Another region',false],['Outer wastes',true]])});
+assert(collapsed.includes('data-travel-region="Another region">'));
+assert(collapsed.includes('data-travel-region="Outer wastes" open'));
+const sameRegion=geo.places([r('A Rumour',[c('rumour',g('Region','rumoured'))]),r('Z Visited',[c('visit',g('Region','visited'))])]);
+assert.equal(sameRegion[0].title,'Z Visited');
+const special=r('A & B',[c('special',g('District & lanes','visited',{landmark:'<example>'}))]);
+assert(geo.html([special]).includes('A &amp; B'));
+assert(!geo.html([special]).includes('<example>'));
+console.log('PASS: collapsible regions, visited-first order, explicit expand/collapse, shared card styling and escaped content');
 console.log('PASS: qualitative geography, visited vs reported, hidden place, switch/logout, future session, unknown direction, coordinate rejection, no player map');
 })().catch(e=>{console.error(e);process.exitCode=1});

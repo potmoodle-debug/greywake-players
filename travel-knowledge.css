@@ -1,9 +1,50 @@
-/* Qualitative geography uses the existing record card system, not a map. */
-.travel-guide,.travel-evidence{display:grid;gap:1rem;margin:1rem 0}
-.travel-region{display:grid;gap:.65rem}
-.travel-region h3{margin:0}
-.travel-place{display:flex;flex-direction:column;gap:.4rem;min-width:0;overflow-wrap:anywhere}
-.travel-place em{font-style:normal;margin-top:auto}
+/* Match Campaign → What Could Happen Next. Compact variations of its
+   thread-card, thread-card-content, status, typography and fallback artwork.
+   These are qualitative descriptions, not a positioned map. */
+.travel-guide,.travel-evidence{display:grid;gap:18px;margin:24px 0;min-width:0}
+.player-portal-map .travel-guide,.player-portal-map .travel-notice{max-width:1280px;box-sizing:border-box;margin:0 auto;padding:clamp(24px,4vw,52px) clamp(18px,5vw,76px) 70px}
+.travel-guide-intro{max-width:78ch}
+.travel-guide .travel-guide-intro h2,.travel-notice h2{margin:8px 0 12px;font:clamp(30px,4vw,44px)/1.12 Georgia,serif;color:#f0e7ce;letter-spacing:-.02em}
+.travel-guide-intro p,.travel-notice p{margin:0;color:#c6beaa;font-size:15px;line-height:1.7;max-width:70ch}
+.travel-guide .related-kicker{font-size:10px;color:#d3bc74;letter-spacing:.15em}
+.travel-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.travel-stats>span{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;background:#1a1a13;border:1px solid #403b2c;color:#c6beaa;font-size:12px;line-height:1.35}
+.travel-stats strong{font:20px/1 Georgia,serif;color:#e2c878;font-variant-numeric:tabular-nums}
+.travel-region-tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0 0}
+.travel-region-tools>span{color:#c6beaa;font-size:12px}
+.travel-region-tools>div{display:flex;flex-wrap:wrap;gap:8px}
+.travel-guide .thread-open-all,.travel-notice .thread-open-all{font-size:11px;letter-spacing:.06em;min-height:40px;padding:9px 12px}
+.travel-region{min-width:0;border:1px solid #403b2c;background:linear-gradient(145deg,#1b1b14,#12130f)}
+.travel-region>summary{display:flex;align-items:center;gap:14px;padding:17px 19px;cursor:pointer;list-style:none;color:#e9dec0;min-height:44px}
+.travel-region>summary::-webkit-details-marker{display:none}
+.travel-region>summary:hover{background:#242217}
+.travel-region-heading{flex:1;min-width:0}
+.travel-region-heading h3{font:clamp(19px,2.2vw,25px)/1.2 Georgia,serif;color:#eee3c7;margin:0;overflow-wrap:anywhere}
+.travel-region-meta{display:block;margin-top:6px;color:#b8ad90;font-size:12px;line-height:1.4}
+.travel-region-count{flex-shrink:0;color:#c4ad6e;font-size:12px;white-space:nowrap}
+.travel-chevron{width:10px;height:10px;border-right:1.5px solid #d3bc74;border-bottom:1.5px solid #d3bc74;transform:rotate(-45deg);flex-shrink:0;margin-right:3px}
+.travel-region[open]>summary{border-bottom:1px solid #403b2c}
+.travel-region[open]>summary .travel-chevron{transform:rotate(45deg)}
+.travel-guide .travel-card-grid{padding:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));grid-auto-flow:row;gap:14px;min-width:0}
+.travel-guide .travel-place.thread-card{display:flex;flex-direction:column;justify-content:stretch;grid-column:auto!important;min-height:190px;min-width:0;overflow-wrap:anywhere;color:#f0e7ce;text-decoration:none!important;border:1px solid #403b2c!important;box-shadow:0 14px 30px rgba(0,0,0,.2)}
+.travel-guide .travel-place.thread-card:hover{color:#f0e7ce;border-color:#9c8a55!important;transform:translateY(-2px)}
+.travel-guide .travel-place .thread-card-content{display:flex;flex-direction:column;flex:1;padding:21px 20px 18px;min-width:0}
+.travel-guide .travel-place .thread-card-image-fallback{background:radial-gradient(ellipse at 90% 0%,#403726 0%,#171811 65%)}
+.travel-guide .travel-place .thread-card-shade{background:linear-gradient(180deg,rgba(8,9,6,.04),rgba(8,9,6,.74))}
+.travel-guide .travel-place .thread-status{font-size:10px;letter-spacing:.1em;color:#d9c17d;line-height:1.4}
+.travel-guide .travel-place h3{font:clamp(23px,2.4vw,29px)/1.16 Georgia,serif;color:#f0e7ce;margin:10px 0 9px;text-shadow:none;overflow-wrap:anywhere;text-wrap:pretty}
+.travel-guide .travel-place .thread-summary{font-size:14px;line-height:1.6;color:#ded6c2;letter-spacing:normal;text-transform:none;margin:0}
+.travel-guide .travel-place .thread-direction{align-self:flex-start;margin:0 0 10px;font-size:11px;line-height:1.4;text-transform:none;letter-spacing:.03em}
+.travel-guide .travel-place .thread-known{font-size:13px;line-height:1.5;color:#c6beaa;margin-top:12px;padding-top:10px}
+.travel-guide .travel-place .travel-action{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:13px;margin-top:auto;color:#e2c878;font-size:12px;font-weight:700;line-height:1.45;letter-spacing:.02em;text-decoration:none}
+.travel-guide .travel-place .travel-action span{font-size:17px}
+.travel-guide .travel-place.travel-visited{border-color:#8a7549!important;box-shadow:0 0 0 1px rgba(195,169,104,.09),0 18px 38px rgba(0,0,0,.25)}
+.travel-guide .travel-place.travel-visited .thread-status{color:#f0d58c}
+.travel-guide .travel-place.travel-rumoured .thread-status,.travel-guide .travel-place.travel-inferred .thread-status{color:#afc3a8}
+.travel-guide .travel-place.travel-unknown .thread-status{color:#b9b09c}
+.travel-guide a:focus-visible,.travel-guide button:focus-visible,.travel-guide summary:focus-visible,.travel-notice button:focus-visible{outline:2px solid #e2c878;outline-offset:3px}
 .travel-evidence .personal-card{min-width:0;overflow-wrap:anywhere}
-.travel-evidence .personal-card p{margin:.5rem 0}
-@media(max-width:600px){.travel-region .related-grid{grid-template-columns:1fr}}
+.travel-evidence .personal-card p{margin:.5rem 0;font-size:14px;line-height:1.65}
+.travel-evidence .personal-tag{font-size:11px}
+@media(max-width:600px){.travel-guide{gap:13px}.travel-region>summary{padding:13px;gap:9px}.travel-region-count{font-size:11px}.travel-guide .travel-card-grid{padding:10px;grid-template-columns:1fr}.travel-guide .travel-place.thread-card{min-height:0}.travel-guide .travel-place .thread-card-content{padding:17px}.travel-stats>span{font-size:11px}.travel-guide-intro p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.travel-guide .travel-place.thread-card{transition:none}.travel-guide .travel-place.thread-card:hover{transform:none}}
