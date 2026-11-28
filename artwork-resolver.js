@@ -24,6 +24,8 @@
   // No region-specific imagery for unconfirmed or reported-only places.
   if(place&&!uncertain&&own(catalog?.regions,place.region))ids.push(catalog.regions[place.region]);
   if(uncertain&&own(catalog?.familiarity,place.familiarity))ids.push(catalog.familiarity[place.familiarity]);
+  // Structural or archaeological leads require an explicit approved category, never an inferred one.
+  if(uncertain&&['reported','rumoured','inferred'].includes(place.familiarity)&&own(catalog?.uncertainCategories,category))ids.push(catalog.uncertainCategories[category]);
   if(!uncertain&&own(catalog?.categories,category))ids.push(catalog.categories[category]);
   if(catalog?.default)ids.push(catalog.default);
   const entries=[exact(place,registry),...ids.map(id=>generic(catalog,id))].filter(Boolean);

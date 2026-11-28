@@ -28,13 +28,24 @@ for(const [id,hash] of Object.entries(wilderness)){
 }
 for(const region of ['The Wastes — East','The Wastes — South']){
  const wild={...place,region};assert.equal(resolve({visible:true,place:wild,catalog:actual,registry:{},category:'Locations'}).src,actual.assets['open-wastes'].src);
- assert.equal(resolve({visible:true,place:{...wild,familiarity:'rumoured'},catalog:actual,registry:{},category:'Ancient ruins'}),null);
+ assert.equal(resolve({visible:true,place:{...wild,familiarity:'rumoured'},catalog:actual,registry:{},category:'Ancient ruins'}).src,actual.assets['neutral-atmosphere'].src);
  assert.equal(resolve({visible:false,place:wild,catalog:actual}),null);
  assert.equal(resolve({visible:true,place:wild,catalog:actual,registry}).kind,'dedicated');
 }
 for(const [category,id] of Object.entries({'Ancient ruins':'ancient-ruins','Caravan routes':'caravan-routes','Broken terrain':'broken-terrain','Open wastes':'open-wastes'})){
  assert.equal(resolve({visible:true,place:{...place,region:'Other region'},catalog:actual,category}).src,actual.assets[id].src);
 }
-assert.equal(resolve({visible:true,place:{...place,region:'Beyond Greywake — direction unconfirmed'},catalog:actual,category:'Locations'}),null);
-assert.equal(actual.default,null);
+assert.equal(resolve({visible:true,place:{...place,region:'Beyond Greywake — direction unconfirmed'},catalog:actual,category:'Locations'}).src,actual.assets['neutral-atmosphere'].src);
+assert.equal(actual.default,'neutral-atmosphere');
 console.log('PASS: verified public wilderness images, explicit categories, known-region fallback, no rumour or unknown-region leakage');
+
+const finalFour={"buried-passages":"89243cce7eb957e80b9827172c483a5981e76378a08628a7c4b1cc451db801b1","natural-shelters":"5500e40a5b2ac15751af339274eca41d0710a4b73339ceaa542d0e19efedfc24","uncertain-discoveries":"6923bad41ecb8bc249db45f9d06af1b0ddacb7b627712d51525afb056370a4f7","neutral-atmosphere":"4ffa7d8bf4e8294d23cf819fc135fc3d2fcafb428f0fb99629cac9b3d7440cab"};
+for(const [id,hash] of Object.entries(finalFour)){const a=actual.assets[id];assert.equal(a.state,'approved');assert.equal(a.visibility,'party');assert.equal(a.illustrative,true);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(site,a.src))).digest('hex'),hash);}
+for(const [category,id] of Object.entries({'Buried passages':'buried-passages','Natural shelters':'natural-shelters'})){assert.equal(resolve({visible:true,place:{...place,region:'Other region'},catalog:actual,category}).src,actual.assets[id].src);assert.equal(resolve({visible:true,place:rumour,catalog:actual,category}).src,actual.assets['neutral-atmosphere'].src);}
+assert.deepEqual(Object.keys(actual.familiarity),[]);
+assert.equal(resolve({visible:true,place:rumour,catalog:actual,category:'Uncertain discoveries'}).src,actual.assets['uncertain-discoveries'].src);
+assert.equal(resolve({visible:true,place:{...rumour,familiarity:'unknown'},catalog:actual,category:'Uncertain discoveries'}).src,actual.assets['neutral-atmosphere'].src);
+assert.equal(resolve({visible:true,place:rumour,catalog:actual,category:'Locations'}).src,actual.assets['neutral-atmosphere'].src);
+assert.equal(resolve({visible:false,place:rumour,catalog:actual,category:'Uncertain discoveries'}),null);
+assert.equal(resolve({visible:true,place,registry,catalog:actual}).kind,'dedicated');
+console.log('PASS: final four exact hashes, explicit shelter and passage categories, structural lead gate, neutral fallback and hidden record exclusion');

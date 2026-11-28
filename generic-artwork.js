@@ -48,6 +48,30 @@ window.GREYWAKE_GENERIC_ARTWORK={
       "state": "approved",
       "visibility": "party",
       "illustrative": true
+    },
+    "buried-passages": {
+      "src": "assets/canon/generic/buried-passages.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "natural-shelters": {
+      "src": "assets/canon/generic/natural-shelters.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "uncertain-discoveries": {
+      "src": "assets/canon/generic/uncertain-discoveries.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "neutral-atmosphere": {
+      "src": "assets/canon/generic/neutral-atmosphere.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
     }
   },
   "regions": {
@@ -65,7 +89,12 @@ window.GREYWAKE_GENERIC_ARTWORK={
     "Open wastes": "open-wastes",
     "Ancient ruins": "ancient-ruins",
     "Caravan routes": "caravan-routes",
-    "Broken terrain": "broken-terrain"
+    "Broken terrain": "broken-terrain",
+    "Buried passages": "buried-passages",
+    "Natural shelters": "natural-shelters"
   },
-  "default": null
+  "default": "neutral-atmosphere",
+  "uncertainCategories": {
+    "Uncertain discoveries": "uncertain-discoveries"
+  }
 };
