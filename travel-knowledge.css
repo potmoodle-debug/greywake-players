@@ -48,3 +48,14 @@
 .travel-evidence .personal-tag{font-size:11px}
 @media(max-width:600px){.travel-guide{gap:13px}.travel-region>summary{padding:13px;gap:9px}.travel-region-count{font-size:11px}.travel-guide .travel-card-grid{padding:10px;grid-template-columns:1fr}.travel-guide .travel-place.thread-card{min-height:0}.travel-guide .travel-place .thread-card-content{padding:17px}.travel-stats>span{font-size:11px}.travel-guide-intro p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.travel-guide .travel-place.thread-card{transition:none}.travel-guide .travel-place.thread-card:hover{transform:none}}
+
+/* Scene artwork takes the top of the card, with the lower text on a solid
+   readable surface. The fallback remains if the image cannot be loaded. */
+.travel-guide .travel-place.travel-has-art{min-height:320px}
+.travel-guide .travel-place .travel-card-art{height:160px;object-position:center 46%;filter:saturate(.82) contrast(1.03) brightness(.86)}
+.travel-guide .travel-place.travel-has-art .thread-card-shade{background:linear-gradient(180deg,rgba(8,9,6,.02) 0,rgba(8,9,6,.04) 55px,rgba(13,14,10,.4) 112px,#11120e 170px,#11120e 100%)}
+.travel-guide .travel-place.travel-has-art .thread-card-content{padding-top:141px}
+.travel-guide .travel-place .travel-art-caption{font-size:11px;line-height:1.4;color:#b8ad90;font-style:italic;margin:10px 0 0}
+.travel-guide .travel-place.travel-has-art:hover .travel-card-art{transform:scale(1.035);filter:saturate(.88) contrast(1.03) brightness(.94)}
+@media(max-width:600px){.travel-guide .travel-place.travel-has-art{min-height:280px}.travel-guide .travel-place.travel-has-art .thread-card-content{padding-top:141px}}
+@media(prefers-reduced-motion:reduce){.travel-guide .travel-place.travel-has-art:hover .travel-card-art{transform:none}}

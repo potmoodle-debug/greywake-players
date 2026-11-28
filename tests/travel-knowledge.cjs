@@ -41,6 +41,15 @@ assert.equal(sameRegion[0].title,'Z Visited');
 const special=r('A & B',[c('special',g('District & lanes','visited',{landmark:'<example>'}))]);
 assert(geo.html([special]).includes('A &amp; B'));
 assert(!geo.html([special]).includes('<example>'));
+// Images are an explicit data registration and require the right visible observation.
+const artMap={'Far landmark':{src:'assets/scenes/landmark.webp',claimId:'seen',familiarity:'visited',caption:'Existing illustration'},'Secret doorway':{src:'assets/scenes/door.webp',claimId:'secret',familiarity:'visited'}};
+const withArt=geo.html([visited,hidden],{artwork:artMap});
+assert(withArt.includes('src="assets/scenes/landmark.webp"'));assert(withArt.includes('travel-has-art'));assert(withArt.includes('Existing illustration'));assert(withArt.includes('src="assets/scenes/door.webp"'));
+const withoutArt=geo.html([reported,home],{artwork:artMap});assert(!withoutArt.includes('landmark.webp'));assert(!withoutArt.includes('door.webp'));assert(!withoutArt.includes('travel-has-art'));
+assert(!geo.html([visited],{artwork:{'Far landmark':{...artMap['Far landmark'],src:'assets/maps/secret.webp'}}}).includes('<img'));
+assert(!geo.html([visited],{artwork:{'Far landmark':{...artMap['Far landmark'],src:'https://example.com/image.webp'}}}).includes('<img'));
+assert(!geo.html([visited],{artwork:{'Far landmark':{...artMap['Far landmark'],src:'assets/../secret.webp'}}}).includes('<img'));
+console.log('PASS: explicit artwork claim grants, reported-only exclusion, hidden locations and unsafe asset rejection');
 console.log('PASS: collapsible regions, visited-first order, explicit expand/collapse, shared card styling and escaped content');
 console.log('PASS: qualitative geography, visited vs reported, hidden place, switch/logout, future session, unknown direction, coordinate rejection, no player map');
 })().catch(e=>{console.error(e);process.exitCode=1});

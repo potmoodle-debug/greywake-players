@@ -39,19 +39,29 @@
   const c=counts(items);
   return [[c.visited,'visited'],[c.local,'local'],[c.reported,'leads'],[c.unknown,'uncertain']].filter(([n])=>n).map(([n,label])=>n+' '+label).join(' · ');
  }
- function card(p,href){
+ function imageFor(p,artwork){
+  if(!artwork||!Object.hasOwn(artwork,p.key))return null;
+  const a=artwork[p.key];
+  if(!a||typeof a.src!=='string'||!/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:webp|png|jpe?g|avif)$/i.test(a.src)||/(?:^|\/)[^/]*(?:map|grid|hex)[^/]*(?:\/|$)/i.test(a.src))return null;
+  if(!['local','visited'].includes(a.familiarity)||!p.observations.some(o=>o.id===a.claimId&&o.familiarity===a.familiarity))return null;
+  return {src:a.src,caption:typeof a.caption==='string'?a.caption:''};
+ }
+ function card(p,href,artwork){
   const o=p.observations[0],status=labels[p.familiarity]||'Location details unknown';
   const summary=o?.landmark||o?.guidance||o?.direction||'No reliable geographical detail has been established.';
   const tone=p.familiarity==='visited'?' thread-personal':p.familiarity==='rumoured'||p.familiarity==='inferred'?' thread-rumour':'';
   const direction=o?.direction&&o.direction!==summary?'<span class="thread-direction">'+esc(o.direction)+'</span>':'';
+  const art=imageFor(p,artwork);
+  const picture=art?'<img class="thread-card-image travel-card-art" src="'+esc(art.src)+'" alt="" loading="lazy" decoding="async">':'';
+  const artNote=art?.caption?'<p class="travel-art-caption">'+esc(art.caption)+'</p>':'';
   const time=o?.travelTime?'<p class="thread-known travel-time">Remembered travel time: '+esc(o.travelTime)+'</p>':'';
-  return '<a class="thread-card travel-place travel-'+esc(p.familiarity)+tone+'" href="'+esc(href(p.key))+'"><div class="thread-card-image thread-card-image-fallback" aria-hidden="true"></div><div class="thread-card-shade" aria-hidden="true"></div><div class="thread-card-content"><div class="thread-topline"><span class="thread-status">'+esc(status)+'</span></div><h3>'+esc(p.title)+'</h3>'+direction+'<p class="thread-summary">'+esc(summary)+'</p>'+time+'<span class="travel-action">Open known details <span aria-hidden="true">→</span></span></div></a>';
+  return '<a class="thread-card travel-place travel-'+esc(p.familiarity)+tone+(art?' travel-has-art':'')+'" href="'+esc(href(p.key))+'"><div class="thread-card-image thread-card-image-fallback" aria-hidden="true"></div>'+picture+'<div class="thread-card-shade" aria-hidden="true"></div><div class="thread-card-content"><div class="thread-topline"><span class="thread-status">'+esc(status)+'</span></div><h3>'+esc(p.title)+'</h3>'+direction+'<p class="thread-summary">'+esc(summary)+'</p>'+time+artNote+'<span class="travel-action">Open known details <span aria-hidden="true">→</span></span></div></a>';
  }
- function html(records,{status='ready',href=k=>'#/record/'+encodeURIComponent(k),preferences=new Map()}={}){
+ function html(records,{status='ready',href=k=>'#/record/'+encodeURIComponent(k),preferences=new Map(),artwork={}}={}){
   if(status==='error')return '<section class="travel-evidence travel-notice"><h2>Travel knowledge unavailable</h2><p>Your previous or another character’s knowledge will not be substituted.</p><button class="thread-open-all" type="button" data-travel-retry>Retry</button></section>';
   if(status!=='ready')return '<section class="travel-evidence travel-notice"><h2>Loading your travel knowledge</h2><p>Retrieving your own places and routes…</p></section>';
   const list=groups(records),all=list.flatMap(g=>g.items),c=counts(all);
-  return '<section class="travel-guide"><header class="travel-guide-intro"><div class="related-kicker">YOUR EXPERIENCE · NOT A MAP</div><h2>Places and routes</h2><p>Places you have visited, landmarks you know and directions you have heard. A reported direction is not a surveyed route. No exact positions or guaranteed travel times are implied.</p><div class="travel-stats" aria-label="Your geographical knowledge">'+[[c.visited,'Personally visited'],[c.local,'Known locally'],[c.reported,'Reports & leads'],[c.unknown,'Details unknown']].filter(([n,label])=>n||label==='Personally visited').map(([n,label])=>'<span><strong>'+n+'</strong> '+esc(label)+'</span>').join('')+'</div></header>'+(!list.length?'<p>No places have been established for your character yet.</p>':'<div class="travel-region-tools"><span>'+list.length+' '+(list.length===1?'region':'regions')+' · '+all.length+' known '+(all.length===1?'place':'places')+'</span><div><button type="button" class="thread-open-all" data-travel-regions="open">Expand all</button><button type="button" class="thread-open-all" data-travel-regions="close">Collapse all</button></div></div>'+list.map((g,i)=>'<details class="travel-region" data-travel-region="'+esc(g.label)+'"'+(regionOpen(g,i,preferences)?' open':'')+'><summary><div class="travel-region-heading"><h3>'+esc(g.label)+'</h3><span class="travel-region-meta">'+esc(countLabel(g.items))+'</span></div><span class="travel-region-count">'+g.items.length+' '+(g.items.length===1?'place':'places')+'</span><span class="travel-chevron" aria-hidden="true"></span></summary><div class="current-threads-grid travel-card-grid">'+g.items.map(p=>card(p,href)).join('')+'</div></details>').join(''))+'</section>';
+  return '<section class="travel-guide"><header class="travel-guide-intro"><div class="related-kicker">YOUR EXPERIENCE · NOT A MAP</div><h2>Places and routes</h2><p>Places you have visited, landmarks you know and directions you have heard. A reported direction is not a surveyed route. No exact positions or guaranteed travel times are implied.</p><div class="travel-stats" aria-label="Your geographical knowledge">'+[[c.visited,'Personally visited'],[c.local,'Known locally'],[c.reported,'Reports & leads'],[c.unknown,'Details unknown']].filter(([n,label])=>n||label==='Personally visited').map(([n,label])=>'<span><strong>'+n+'</strong> '+esc(label)+'</span>').join('')+'</div></header>'+(!list.length?'<p>No places have been established for your character yet.</p>':'<div class="travel-region-tools"><span>'+list.length+' '+(list.length===1?'region':'regions')+' · '+all.length+' known '+(all.length===1?'place':'places')+'</span><div><button type="button" class="thread-open-all" data-travel-regions="open">Expand all</button><button type="button" class="thread-open-all" data-travel-regions="close">Collapse all</button></div></div>'+list.map((g,i)=>'<details class="travel-region" data-travel-region="'+esc(g.label)+'"'+(regionOpen(g,i,preferences)?' open':'')+'><summary><div class="travel-region-heading"><h3>'+esc(g.label)+'</h3><span class="travel-region-meta">'+esc(countLabel(g.items))+'</span></div><span class="travel-region-count">'+g.items.length+' '+(g.items.length===1?'place':'places')+'</span><span class="travel-chevron" aria-hidden="true"></span></summary><div class="current-threads-grid travel-card-grid">'+g.items.map(p=>card(p,href,artwork)).join('')+'</div></details>').join(''))+'</section>';
  }
  function mount(root,view,href){
   if(!root)return;
@@ -59,7 +69,11 @@
   const selected=view?.identity||'';
   if(selected!==identity){identity=selected;expanded=new Map();}
   const preferences=expanded;
-  root.innerHTML=html(view?.list()||[],{status:view?.status||'error',href,preferences});
+  root.innerHTML=html(view?.list()||[],{status:view?.status||'error',href,preferences,artwork:window.GREYWAKE_TRAVEL_ARTWORK||{}});
+  root.querySelectorAll('.travel-card-art').forEach(img=>{
+   const fallback=()=>{img.closest('.travel-place')?.classList.remove('travel-has-art');img.remove();};
+   img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();
+  });
   const regions=[...root.querySelectorAll('[data-travel-region]')];
   for(const el of regions)el.addEventListener('toggle',()=>{
    if(expanded===preferences&&root.contains(el))preferences.set(el.dataset.travelRegion,el.open);
@@ -71,5 +85,5 @@
   }));
   root.querySelector('[data-travel-retry]')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('greywake:knowledge-retry')));
  }
- return {places,groups,locationInfo,html,mount};
+ return {places,groups,locationInfo,imageFor,html,mount};
 });
