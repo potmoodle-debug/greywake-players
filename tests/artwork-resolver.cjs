@@ -16,3 +16,25 @@ assert.equal(resolve({...context,registry:{},catalog:{...catalog,regions:{'Known
 assert.equal(resolve({...context,registry:{},catalog:{}}),null);
 assert.equal(resolve({...context,registry:{'Known place':{...registry['Known place'],src:'assets/maps/known.webp'}},catalog:{}}),null);
 console.log('PASS: hierarchy, approval, non-recipient exclusion, ambiguous reports, missing art and unsafe assets');
+
+// Validate the actual deployed generic catalogue and wilderness safety gates.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const site=path.resolve(__dirname,'..'),sandbox={window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(site,'generic-artwork.js'),'utf8'),sandbox);
+const actual=sandbox.window.GREYWAKE_GENERIC_ARTWORK;
+const wilderness={"open-wastes":"36c1cbc63c6bc4dcfb4a1537411201cf82e5f9d4eb027d398f538ae5ac526cc2","ancient-ruins":"4447030ad771b75b645efc0f728d984114ccd5d8e4a39b3c701b5f6319324558","caravan-routes":"02b94072e82611f251e6ab1b55a20261a59858942647a0196c858837d767445a","broken-terrain":"6b989a7379148338be1dc3f43d2d2daa62382af10d6e4b471f33c081b19b3d02"};
+for(const [id,hash] of Object.entries(wilderness)){
+ const a=actual.assets[id];assert.equal(a.state,'approved');assert.equal(a.visibility,'party');assert.equal(a.illustrative,true);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(site,a.src))).digest('hex'),hash);
+}
+for(const region of ['The Wastes — East','The Wastes — South']){
+ const wild={...place,region};assert.equal(resolve({visible:true,place:wild,catalog:actual,registry:{},category:'Locations'}).src,actual.assets['open-wastes'].src);
+ assert.equal(resolve({visible:true,place:{...wild,familiarity:'rumoured'},catalog:actual,registry:{},category:'Ancient ruins'}),null);
+ assert.equal(resolve({visible:false,place:wild,catalog:actual}),null);
+ assert.equal(resolve({visible:true,place:wild,catalog:actual,registry}).kind,'dedicated');
+}
+for(const [category,id] of Object.entries({'Ancient ruins':'ancient-ruins','Caravan routes':'caravan-routes','Broken terrain':'broken-terrain','Open wastes':'open-wastes'})){
+ assert.equal(resolve({visible:true,place:{...place,region:'Other region'},catalog:actual,category}).src,actual.assets[id].src);
+}
+assert.equal(resolve({visible:true,place:{...place,region:'Beyond Greywake — direction unconfirmed'},catalog:actual,category:'Locations'}),null);
+assert.equal(actual.default,null);
+console.log('PASS: verified public wilderness images, explicit categories, known-region fallback, no rumour or unknown-region leakage');

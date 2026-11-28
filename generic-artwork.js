@@ -24,18 +24,48 @@ window.GREYWAKE_GENERIC_ARTWORK={
       "state": "approved",
       "visibility": "party",
       "illustrative": true
+    },
+    "open-wastes": {
+      "src": "assets/canon/generic/open-wastes.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "ancient-ruins": {
+      "src": "assets/canon/generic/ancient-ruins.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "caravan-routes": {
+      "src": "assets/canon/generic/caravan-routes.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
+    },
+    "broken-terrain": {
+      "src": "assets/canon/generic/broken-terrain.webp",
+      "state": "approved",
+      "visibility": "party",
+      "illustrative": true
     }
   },
   "regions": {
     "Inner Greywake": "inner-settlement",
-    "Greater Greywake": "outer-settlement"
+    "Greater Greywake": "outer-settlement",
+    "The Wastes — East": "open-wastes",
+    "The Wastes — South": "open-wastes"
   },
   "familiarity": {},
   "categories": {
     "Settlement": "inner-settlement",
     "Outer settlement": "outer-settlement",
     "Working yards": "working-yards",
-    "Residential lanes": "residential-lanes"
+    "Residential lanes": "residential-lanes",
+    "Open wastes": "open-wastes",
+    "Ancient ruins": "ancient-ruins",
+    "Caravan routes": "caravan-routes",
+    "Broken terrain": "broken-terrain"
   },
   "default": null
 };
