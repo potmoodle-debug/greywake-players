@@ -11,6 +11,17 @@ const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const kinds=new Set(['common','party','personal','selective']);
 const sources=new Set(['common','witnessed','investigated','practical','reported','rumour','inferred','insider','unknown']);
 const certainties=new Set(['established','reported','rumour','inferred','belief','unknown']);
+const geoModes=new Set(['local','visited','reported','rumoured','inferred']);
+const geoKeys=new Set(['region','familiarity','direction','landmark','guidance','travelTime','conditions']);
+const geoText=v=>typeof v==='string'&&v.trim().length>0&&v.length<=1600&&!/[<>\u0000-\u001f]/.test(v);
+// Explicit qualitative knowledge only. Coordinates and unknown fields fail closed.
+function validateGeography(g){
+ if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).some(k=>!geoKeys.has(k))||!geoModes.has(g.familiarity)||!geoText(g.region))throw Error('Invalid geography');
+ const out={region:g.region,familiarity:g.familiarity};
+ for(const key of ['direction','landmark','guidance','travelTime','conditions'])if(g[key]!==undefined){if(!geoText(g[key]))throw Error('Invalid geographical detail');out[key]=g[key];}
+ return out;
+}
+
 function projectRows(rows,character,version=1){
  const latest=new Map();
  for(const row of rows){
@@ -19,6 +30,7 @@ function projectRows(rows,character,version=1){
   // Old cached clients only know the pilot registry. V2 rows are opt-in.
   if(version===1&&c.category!==undefined)continue;
   if(c.category!==undefined&&(!categories.has(c.category)||!safeKey(c.recordKey)||!safeKey(c.title)))throw Error('Invalid subject category or title');
+  if(c.geography!==undefined){if(c.category!=='Locations')throw Error('Geography is for location claims only');c.geography=validateGeography(c.geography);if((c.geography.familiarity==='local')!==(c.visibility==='common'))throw Error('Invalid geographical scope');}
   if(c.kind!==undefined&&!['flora','fauna'].includes(c.kind))throw Error('Invalid field-guide kind');
   if(c.discovered!==undefined&&!validDate(c.discovered))throw Error('Invalid discovery date');
   if(c.links!==undefined&&(!Array.isArray(c.links)||c.links.some(k=>!safeKey(k))))throw Error('Invalid known relationship');
@@ -50,6 +62,7 @@ function projectRows(rows,character,version=1){
   if(c.visibility!=='common'&&!row.knowledge_entry_characters.some(g=>g.character_slug===character))continue;
   const claim={id:c.id,revision:c.revision,body:c.body,visibility:c.visibility,acquisition:c.acquisition,certainty:c.certainty,tier:c.tier};
   if(version===2&&c.discovered)claim.discovered=c.discovered;
+  if(version===2&&c.geography)claim.geography=c.geography;
   add({recordKey:c.recordKey,id:c.subjectId,title:c.title,category:c.category,kind:c.kind},claim);
   for(const recap of c.recaps)add(recap,claim);
   if(version===2)for(const k of c.links||[])candidateLinks.push([c.recordKey,k]);

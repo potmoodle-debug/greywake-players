@@ -32,6 +32,17 @@
   const own=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
   const normalize=v=>String(v||'').trim().toLowerCase();
   const safeKey=v=>nonempty(v)&&v.length<=180&&!/[<>"\u0000-\u001f]/.test(v)&&!Object.prototype.hasOwnProperty.call(Object.prototype,v)&&v!=='prototype';
+const geoModes=new Set(['local','visited','reported','rumoured','inferred']);
+const geoKeys=new Set(['region','familiarity','direction','landmark','guidance','travelTime','conditions']);
+const geoText=v=>typeof v==='string'&&v.trim().length>0&&v.length<=1600&&!/[<>\u0000-\u001f]/.test(v);
+// Explicit qualitative knowledge only. Coordinates and unknown fields fail closed.
+function validateGeography(g){
+ if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).some(k=>!geoKeys.has(k))||!geoModes.has(g.familiarity)||!geoText(g.region))throw Error('Invalid geography');
+ const out={region:g.region,familiarity:g.familiarity};
+ for(const key of ['direction','landmark','guidance','travelTime','conditions'])if(g[key]!==undefined){if(!geoText(g[key]))throw Error('Invalid geographical detail');out[key]=g[key];}
+ return out;
+}
+
   function create(){
     let baseManaged=new Set(),managed=new Set(),records=new Map(),edges=[],edgeKeys=new Set(),identity='',epoch=0,ready=false,config=null,status='idle';
     const pair=(a,b)=>JSON.stringify([a,b].sort());
@@ -62,7 +73,9 @@
         const claims=r.claims.map(c=>{
           if(!c||!nonempty(c.id)||seen.has(c.id)||!Number.isSafeInteger(c.revision)||c.revision<1||!nonempty(c.body)||!own(kinds,c.visibility)||!own(source,c.acquisition)||!certainty.has(c.certainty)||!Number.isInteger(c.tier)||c.tier<1||c.tier>4)throw Error('Invalid player knowledge claim');
           if(c.discovered!==undefined&&(typeof c.discovered!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(c.discovered)))throw Error('Invalid discovery date');
-          seen.add(c.id);return {id:c.id,revision:c.revision,body:c.body,visibility:c.visibility,acquisition:c.acquisition,certainty:c.certainty,tier:c.tier,...(c.discovered?{discovered:c.discovered}:{})};
+          const geography=c.geography===undefined?undefined:validateGeography(c.geography);
+          if(geography&&(geography.familiarity==='local')!==(c.visibility==='common'))throw Error('Invalid geographical scope');
+          seen.add(c.id);return {id:c.id,revision:c.revision,body:c.body,visibility:c.visibility,acquisition:c.acquisition,certainty:c.certainty,tier:c.tier,...(c.discovered?{discovered:c.discovered}:{}),...(geography?{geography}:{})};
         });
         if(claims.length)next.set(r.recordKey,{recordKey:r.recordKey,id:r.id,title:r.title,category:r.category,kind:r.kind,claims});
       }
@@ -94,7 +107,7 @@
         return '<section class="personal-group knowledge-view-section"><h2>'+esc(kinds[kind])+'</h2><div class="personal-grid">'+list.map(c=>'<article class="personal-card"><div class="personal-tag">'+esc(source[c.acquisition])+' · '+esc(c.certainty)+' · Tier '+c.tier+'</div><p>'+esc(c.body)+'</p></article>').join('')+'</div></section>';
       }).join('');
     }
-    function list(){return [...records.values()].map(r=>({...r,claims:r.claims.map(c=>({...c}))}))}
+    function list(){return [...records.values()].map(r=>({...r,claims:r.claims.map(c=>({...c,...(c.geography?{geography:{...c.geography}}:{})}))}))}
     function relationships(){return ready?edges.map(e=>[...e]):[]}
     function relationshipAllowed(a,b){return ready&&edgeKeys.has(pair(a,b))}
     function discoveries(){

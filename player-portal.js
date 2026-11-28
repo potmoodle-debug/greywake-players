@@ -238,7 +238,7 @@
     if (!content) return;
     content.appendChild(introBlock('KNOWN. SEEN. EARNED.', 'Greywake', 'Browse the shared world when you want people, places, field knowledge or context. Player Brain remains available as a relationship view, but it is no longer the main way to navigate.'));
     content.appendChild(hubGrid([
-      {href:'#/map', kicker:'PLAYER MAP', title:'Explore Greywake', copy:'Pan and zoom across the boundary and working grounds. Open places the party already knows.', action:'Open map →'},
+      {href:'#/map', kicker:'TRAVEL KNOWLEDGE', title:'Places you know', copy:'Compare places you have visited, local landmarks, reported directions and rumours. No accurate map is supplied.', action:'Open travel guide →'},
       {href:recordHref('Known People'), kicker:'PEOPLE', title:'Who do we know?', copy:'NPCs, contacts and people the party has learned about.', action:'Browse people →'},
       {href:recordHref('Known Locations'), kicker:'PLACES', title:'Where can we go?', copy:'Greywake, Greater Greywake, routes and discovered locations.', action:'Browse places →'},
       {href:recordHref('Known Flora and Fauna'), kicker:'FIELD GUIDE', title:'Creatures & plants', copy:'Wildlife, flora and practical harvesting knowledge.', action:'Open field guide →'},
@@ -249,12 +249,12 @@
   }
 
   function renderMap() {
-    const content = showPortal('map', 'PLAYER MAP', 'Explore Greywake');
+    const content = showPortal('map', 'TRAVEL KNOWLEDGE', 'Places you know');
     if (!content) return;
     content.classList.add('player-map-content');
-    if (window.GreywakePlayerMap?.mount) window.GreywakePlayerMap.mount(content);
-    else content.innerHTML = '<p class="player-map-unavailable">The player map could not be loaded.</p>';
-    document.title = 'Map — Greywake';
+    if (window.GreywakeTravelKnowledge?.mount) window.GreywakeTravelKnowledge.mount(content,window.GreywakeKnowledgeView);
+    else content.innerHTML = '<p>Travel knowledge could not be loaded.</p>';
+    document.title = 'Travel knowledge — Greywake';
   }
 
   function renderCampaign() {
@@ -328,7 +328,7 @@
     navigate('#/inbox');
   });
   window.addEventListener('greywake:player-ready', render);
-  window.addEventListener('greywake:knowledge-view-changed',()=>{if(['campaign','possibilities'].includes(routeName()))render()});
+  window.addEventListener('greywake:knowledge-view-changed',()=>{if(['campaign','possibilities','map'].includes(routeName()))render()});
   window.addEventListener('greywake:engagement-changed', () => {
     const page = routeName();
     if (['my-greywake','mind','inbox'].includes(page)) render();

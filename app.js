@@ -48,6 +48,12 @@ function searchableText(name){
  const value=`${entry.title||name} ${name} ${entry.category||''} ${text.textContent||''}`.toLowerCase();SEARCH_INDEX.set(name,value);return value;
 }
 function groupedLocations(names){
+ if(!gmRecordAccess()){
+   const known=new Set(names),groups=window.GreywakeTravelKnowledge?.groups(window.GreywakeKnowledgeView?.list()||[])||[];
+   const used=new Set(),out=groups.map(g=>({label:g.label,names:g.items.filter(p=>known.has(p.key)).map(p=>{used.add(p.key);return p.key})})).filter(g=>g.names.length);
+   const other=names.filter(n=>!used.has(n));if(other.length)out.push({label:'Location details unknown',names:other});
+   return out;
+ }
  const fallback='Other known places';
  const configured=window.GREYWAKE_GEOGRAPHY?.regions||{};
  const groups=new Map();
@@ -144,6 +150,7 @@ function categoryDirectoryHTML(name){
  const directories={'Known Flora and Fauna':'Flora & Fauna','Known Locations':'Locations','Known People':'People'};
  const category=directories[name];if(!category)return'';
  const names=[...new Set(CATS[category]||[])].filter(n=>n!==name&&playerRecordListed(n));
+ if(category==='Locations'&&!gmRecordAccess())return '<section data-greywake-travel-mount></section>';
  if(!names.length)return'';
  if(category==='Locations'){
    const groups=groupedLocations(names);
@@ -221,6 +228,12 @@ function showNote(name){
  }
  const body=autoLinkHTML(safeEntryHTML(name),name);
  article.innerHTML=`${articleNav()}<div class="article-meta">${DATA[name].category} / ${!gmRecordAccess()&&window.GreywakeKnowledgeView?.isManaged(name)?'Your knowledge':'Party-known record'}</div><h1>${DATA[name].title}</h1>${body}${categoryDirectoryHTML(name)}${relatedHTML(name)}`;
+ const travelRoot=article.querySelector('[data-greywake-travel-mount]');
+ if(travelRoot)window.GreywakeTravelKnowledge?.mount(travelRoot,window.GreywakeKnowledgeView,routeFor);
+ if(!gmRecordAccess()&&DATA[name].category==='Locations'&&name!=='Known Locations'){
+  const info=window.GreywakeTravelKnowledge?.locationInfo(window.GreywakeKnowledgeView?.get(name));
+  if(info)article.insertAdjacentHTML('beforeend',info);
+ }
  const mapRoot=article.querySelector('[data-greywake-map-mount]');
  if(mapRoot&&window.GreywakePlayerMap?.mount)window.GreywakePlayerMap.mount(mapRoot,{embedded:true,recordAllowed:playerRecordAllowed,recordHref:routeFor});
  else if(mapRoot)mapRoot.textContent='Interactive map unavailable. Use Open map to try again.';

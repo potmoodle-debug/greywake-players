@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {create}=require('../knowledge-view.js');
+const geo=require('../travel-knowledge.js');
+(async()=>{
+const g=(region,familiarity,extra={})=>({region,familiarity,...extra});
+const c=(id,geography,visibility='personal')=>({id,revision:1,body:'A known place',visibility,acquisition:visibility==='common'?'common':geography.familiarity==='visited'?'witnessed':'reported',certainty:'established',tier:visibility==='common'?1:2,geography});
+const r=(key,claims)=>({recordKey:key,id:'place/'+key,title:key,category:'Locations',claims});
+const home=r('Home district',[c('home',g('Settlement','local'),'common')]);
+const visited=r('Far landmark',[c('seen',g('Outer wastes','visited',{landmark:'Bent stone',guidance:'Reached on foot'}))]);
+const reported=r('Far landmark',[c('report',g('Outer wastes','reported',{direction:'North of the settlement'}),'selective')]);
+const hidden=r('Secret doorway',[c('secret',g('Location details unknown','visited'))]);
+const future=r('Future settlement',[c('future',g('Another region','visited',{travelTime:'A day on foot in fair weather'}))]);
+const data={a:[home,visited,hidden],b:[home,reported],new:[home],future:[home,future]};
+const v=create();v.configure({managedRecordKeys:[],allowNewRecords:true,categories:['Locations'],load:async characterId=>({version:2,characterId,records:data[characterId]||[],relationships:[]})});
+assert(await v.select('a'));assert(geo.places(v.list()).find(p=>p.key==='Far landmark').familiarity==='visited');assert(geo.html(v.list()).includes('Secret doorway'));
+const pending=v.select('b');assert(!geo.html(v.list()).includes('Secret doorway'));await pending;assert(!geo.html(v.list()).includes('Secret doorway'));assert(geo.places(v.list()).find(p=>p.key==='Far landmark').familiarity==='reported');assert(!geo.html(v.list()).includes('Bent stone'));
+assert(await v.select('new'));assert.deepEqual(geo.places(v.list()).map(p=>p.key),['Home district']);
+assert(await v.select('future'));assert(geo.locationInfo(v.get('Future settlement')).includes('A day on foot in fair weather'));
+assert(!geo.html(v.list()).includes('<img'));assert(!geo.html(v.list()).includes('map-hotspot'));assert(geo.html(v.list()).includes('NOT A MAP'));
+const noGeo=r('Unplaced name',[{...c('no',g('Outer wastes','visited')),geography:undefined}]);assert(geo.places([noGeo])[0].familiarity==='unknown');
+const invalid=create();invalid.configure({managedRecordKeys:[],allowNewRecords:true,categories:['Locations'],load:async characterId=>({version:2,characterId,records:[r('Bad place',[c('bad',{...g('Outer wastes','visited'),x:3,y:4})])],relationships:[]})});assert(!await invalid.select('a'));assert.equal(invalid.status,'error');
+assert(geo.html([],{status:'error'}).includes('Retry'));v.clear();assert.equal(geo.places(v.list()).length,0);
+console.log('PASS: qualitative geography, visited vs reported, hidden place, switch/logout, future session, unknown direction, coordinate rejection, no player map');
+})().catch(e=>{console.error(e);process.exitCode=1});

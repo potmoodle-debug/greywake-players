@@ -1,0 +1,9 @@
+/* Qualitative geography uses the existing record card system, not a map. */
+.travel-guide,.travel-evidence{display:grid;gap:1rem;margin:1rem 0}
+.travel-region{display:grid;gap:.65rem}
+.travel-region h3{margin:0}
+.travel-place{display:flex;flex-direction:column;gap:.4rem;min-width:0;overflow-wrap:anywhere}
+.travel-place em{font-style:normal;margin-top:auto}
+.travel-evidence .personal-card{min-width:0;overflow-wrap:anywhere}
+.travel-evidence .personal-card p{margin:.5rem 0}
+@media(max-width:600px){.travel-region .related-grid{grid-template-columns:1fr}}
