@@ -34,6 +34,7 @@ jobs:
           node tests/knowledge-rehearsal-provider.cjs
           node tests/knowledge-live-provider.cjs
           node tests/travel-knowledge.cjs
+          node tests/artwork-resolver.cjs
 
       - name: Build direct image assets
         shell: bash

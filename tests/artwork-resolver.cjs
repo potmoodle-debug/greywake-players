@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {resolve,candidates}=require('../artwork-resolver.js');
+const a=id=>({src:'assets/fallback/'+id+'.webp',state:'approved',visibility:'party',illustrative:true});
+const catalog={assets:{region:a('region'),category:a('category'),uncertain:a('uncertain'),neutral:a('neutral'),draft:{...a('draft'),state:'awaiting-upload'},private:{...a('private'),visibility:'gm'}},regions:{'Known region':'region'},familiarity:{reported:'uncertain',rumoured:'uncertain'},categories:{Locations:'category'},default:'neutral'};
+const place={key:'Known place',region:'Known region',familiarity:'visited',observations:[{id:'seen',familiarity:'visited'}]};
+const registry={'Known place':{src:'assets/canon/known.webp',claimId:'seen',familiarity:'visited'}};
+const context={visible:true,place,registry,catalog,category:'Locations'};
+assert.deepEqual(candidates(context).map(x=>x.src),['assets/canon/known.webp','assets/fallback/region.webp','assets/fallback/category.webp','assets/fallback/neutral.webp']);
+assert.equal(resolve({...context,registry:{}}).src,'assets/fallback/region.webp');
+assert.equal(resolve({...context,visible:false}),null);
+const rumour={...place,familiarity:'reported',observations:[{id:'told',familiarity:'reported'}]};
+assert.deepEqual(candidates({...context,place:rumour}).map(x=>x.src),['assets/fallback/uncertain.webp','assets/fallback/neutral.webp']);
+assert.equal(resolve({...context,place:undefined,registry:{},category:'Objects'}).src,'assets/fallback/neutral.webp');
+assert.equal(resolve({...context,registry:{},catalog:{...catalog,regions:{'Known region':'draft'},categories:{Locations:'private'}}}).src,'assets/fallback/neutral.webp');
+assert.equal(resolve({...context,registry:{},catalog:{}}),null);
+assert.equal(resolve({...context,registry:{'Known place':{...registry['Known place'],src:'assets/maps/known.webp'}},catalog:{}}),null);
+console.log('PASS: hierarchy, approval, non-recipient exclusion, ambiguous reports, missing art and unsafe assets');
