@@ -288,8 +288,9 @@
   function cardHTML(card) {
     const normalImage=card.image?`<img class="personal-card-image" src="${card.image}" alt="" loading="lazy" decoding="async">`:'';
     const encodedImage=card.imageData?`<img class="personal-card-image" data-b64-image="${card.imageData}" alt="The dark, sealed White Door as Odie remembers it" loading="lazy" decoding="async">`:'';
-    const image=normalImage||encodedImage;
-    return `<article class="personal-card${image?' has-image':''}">${image}<div class="personal-tag">${card.tag}</div><h4>${card.title}</h4><p>${card.body}</p></article>`;
+    const generic=!normalImage&&!encodedImage?window.GreywakeArtwork?.cardFallback({visible:true,catalog:window.GREYWAKE_GENERIC_ARTWORK,category:card.artworkCategory}):null;
+    const image=normalImage||encodedImage||window.GreywakeArtwork?.cardImage(generic,'personal-card-image')||'';
+    return `<article class="personal-card${image?' has-image':''}">${image}${window.GreywakeArtwork?.cardCaption(generic)||''}<div class="personal-tag">${card.tag}</div><h4>${card.title}</h4><p>${card.body}</p></article>`;
   }
 
   function profileHTML(profile, scoped=false) {
@@ -349,6 +350,7 @@
           const label=document.createElement('small');label.textContent=r.claims.some(c=>c.visibility==='personal'||c.visibility==='selective')?'Your knowledge':'Known record';
           const name=document.createElement('strong');name.textContent=r.title;
           const count=document.createElement('span');count.textContent=r.claims.length+' known '+(r.claims.length===1?'detail':'details')+' · Open record';
+          const art=window.GreywakeArchiveAccess?.cardArtwork?.(r.recordKey)||'';if(art)a.insertAdjacentHTML('beforeend',art);
           a.append(label,name,count);grid.appendChild(a);
         }
         h.appendChild(grid);

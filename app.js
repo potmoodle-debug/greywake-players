@@ -100,13 +100,32 @@ function buildNav(filter=''){
  if(searchStatus){searchStatus.textContent=terms.length?`${resultCount} ${resultCount===1?'record':'records'} found`:'';if(!gmRecordAccess()&&window.GreywakeKnowledgeView?.status==='error'){const retry=document.createElement('button');retry.type='button';retry.textContent='Retry character knowledge';retry.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('greywake:knowledge-retry')));searchStatus.appendChild(retry)}}
 }
 
+// Presentation only: no new record access or knowledge grant.
+function archiveCardArtwork(name){
+ const r=window.GreywakeArtwork;
+ if(!r||!playerRecordAllowed(name))return '';
+ const e=DATA[name],view=window.GreywakeKnowledgeView;
+ const projection=!gmRecordAccess()?view?.get(name):null;
+ const place=e.category==='Locations'&&projection?window.GreywakeTravelKnowledge?.places([projection])?.[0]:null;
+ let exact=null;
+ if(recordMediaAllowed(name)){
+  if(e.category==='Locations'&&!gmRecordAccess())exact=r.exact(place,window.GREYWAKE_TRAVEL_ARTWORK||{});
+  else{
+   const media=window.GREYWAKE_MEDIA?.[name];
+   const image=Array.isArray(media)?media.find(a=>a&&a.layout!=='reference'&&r.safe(a.src)):null;
+   if(image)exact={src:image.src,kind:'dedicated'};
+  }
+ }
+ const art=exact||r.cardFallback({visible:true,catalog:window.GREYWAKE_GENERIC_ARTWORK,place});
+ return r.cardImage(art)+r.cardCaption(art);
+}
 function renderDiscoveries(){
  const grid=document.getElementById('discoveryGrid');if(!grid)return;grid.innerHTML='';
  recordDiscoveries().filter(d=>playerRecordAllowed(d.note)).forEach(d=>{
    const projection=!gmRecordAccess()&&window.GreywakeKnowledgeView?.isManaged(d.note)?window.GreywakeKnowledgeView.get(d.note):null;
    const summary=projection?(projection.claims.find(c=>c.discovered===d.when)||projection.claims.find(c=>c.visibility==='party')||projection.claims.find(c=>c.visibility!=='common')||projection.claims[0])?.body:d.text;
-   const b=document.createElement('button');b.className='discovery-card text-only';b.dataset.note=d.note;b.onclick=()=>go(routeFor(d.note));
-   b.innerHTML=`<div><small>${locationLabelHTML(d.kind)}</small><strong>${locationLabelHTML(d.title)}</strong><p>${locationLabelHTML(summary||'Open your record')}</p><em>${locationLabelHTML(d.when||'')}</em></div>`;
+   const b=document.createElement('button');b.className='discovery-card';b.dataset.note=d.note;b.onclick=()=>go(routeFor(d.note));
+   b.innerHTML=`${archiveCardArtwork(d.note)}<div><small>${locationLabelHTML(d.kind)}</small><strong>${locationLabelHTML(d.title)}</strong><p>${locationLabelHTML(summary||'Open your record')}</p><em>${locationLabelHTML(d.when||'')}</em></div>`;
    grid.appendChild(b);
  });
 }
@@ -155,10 +174,10 @@ function categoryDirectoryHTML(name){
  if(category==='Locations'){
    const groups=groupedLocations(names);
    const mapHTML='<section class="greywake-map-card" aria-label="Current player map"><div class="greywake-map-head"><div><div class="related-kicker">CURRENT PLAYER MAP</div><h2>Greywake settlement map</h2><p>Explore the known surface landmarks. Concealed entrances and underground routes are not shown.</p></div><a class="greywake-map-full" href="#/map">Open map →</a></div><div data-greywake-map-mount><p>Interactive map loading…</p></div></section>';
-   return `${mapHTML}<section class="record-directory location-directory"><div class="related-kicker">YOUR KNOWN REGIONS & ROUTES</div><h2>Explore known places</h2><p class="location-directory-intro">Places are grouped by geography, not by the expedition or session in which they were discovered. A broad region does not establish an exact position or route. Unclassified places remain under Other known places.</p>${groups.map(group=>`<details class="location-directory-group"><summary><strong>${locationLabelHTML(group.label)}</strong><span>${group.names.length} ${group.names.length===1?'place':'places'}</span></summary><div class="related-grid">${group.names.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}"><small>${locationLabelHTML(group.label)}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></details>`).join('')}</section>`;
+   return `${mapHTML}<section class="record-directory location-directory"><div class="related-kicker">YOUR KNOWN REGIONS & ROUTES</div><h2>Explore known places</h2><p class="location-directory-intro">Places are grouped by geography, not by the expedition or session in which they were discovered. A broad region does not establish an exact position or route. Unclassified places remain under Other known places.</p>${groups.map(group=>`<details class="location-directory-group"><summary><strong>${locationLabelHTML(group.label)}</strong><span>${group.names.length} ${group.names.length===1?'place':'places'}</span></summary><div class="related-grid">${group.names.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}">${archiveCardArtwork(n)}<small>${locationLabelHTML(group.label)}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></details>`).join('')}</section>`;
  }
  names.sort((a,b)=>(DATA[a].title||a).localeCompare(DATA[b].title||b));
- return `<section class="record-directory"><div class="related-kicker">YOUR KNOWN ${category.toUpperCase()}</div><h2>${category}</h2><div class="related-grid">${names.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}"><small>${DATA[n].category}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></section>`;
+ return `<section class="record-directory"><div class="related-kicker">YOUR KNOWN ${category.toUpperCase()}</div><h2>${category}</h2><div class="related-grid">${names.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}">${archiveCardArtwork(n)}<small>${DATA[n].category}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></section>`;
 }
 
 function legacyEdgeAllowed(a,b){return gmRecordAccess()||(!window.GreywakeKnowledgeView?.isManaged(a)&&!window.GreywakeKnowledgeView?.isManaged(b))}
@@ -181,7 +200,7 @@ function recordMediaAllowed(name){
  const r=window.GreywakeKnowledgeView.get(name);
  return !!r&&window.GREYWAKE_KNOWLEDGE_PROVIDER?.mediaAllowed(name,r)===true;
 }
-window.GreywakeArchiveAccess={allowed:playerRecordAllowed,listed:playerRecordListed,html:safeEntryHTML,edgeAllowed:recordEdgeAllowed,edges:recordEdges,discoveries:recordDiscoveries,mediaAllowed:recordMediaAllowed};
+window.GreywakeArchiveAccess={allowed:playerRecordAllowed,listed:playerRecordListed,html:safeEntryHTML,edgeAllowed:recordEdgeAllowed,edges:recordEdges,discoveries:recordDiscoveries,mediaAllowed:recordMediaAllowed,cardArtwork:archiveCardArtwork};
 function relatedFor(name){
  const found=[];
  recordEdges().forEach(([a,b])=>{if(a===name&&DATA[b]&&playerRecordListed(b))found.push(b);else if(b===name&&DATA[a]&&playerRecordListed(a))found.push(a)});
@@ -189,7 +208,7 @@ function relatedFor(name){
 }
 function relatedHTML(name){
  const related=relatedFor(name);if(!related.length)return'';
- return `<section class="related-records"><div class="related-kicker">CONNECTED RECORDS</div><h2>Related records</h2><div class="related-grid">${related.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}"><small>${DATA[n].category}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></section>`;
+ return `<section class="related-records"><div class="related-kicker">CONNECTED RECORDS</div><h2>Related records</h2><div class="related-grid">${related.map(n=>`<a class="related-card" href="${routeFor(n)}" data-note="${n.replace(/"/g,'&quot;')}">${archiveCardArtwork(n)}<small>${DATA[n].category}</small><strong>${DATA[n].title}</strong><span>Open record →</span></a>`).join('')}</div></section>`;
 }
 function articleNav(){return `<div class="article-nav"><button id="articleBack">← Back</button><button id="articleHome">Greywake home</button><button id="articleBrain">Player Brain</button></div>`}
 function wireArticleLinks(){

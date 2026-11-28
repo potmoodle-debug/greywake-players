@@ -264,9 +264,10 @@
 
   function card(item, user) {
     const relevance = relevanceFor(item, user);
+    const generic=!item.image?window.GreywakeArtwork?.cardFallback({visible:visibleTo(item,user)&&window.GreywakeKnowledgePublication?.isPublished(item)!==false,catalog:window.GREYWAKE_GENERIC_ARTWORK,category:item.artworkCategory}):null;
     const image = item.image
       ? `<img class="thread-card-image" src="${item.image}" alt="" loading="lazy" decoding="async">`
-      : `<div class="thread-card-image thread-card-image-fallback" aria-hidden="true"></div>`;
+      : `<div class="thread-card-image thread-card-image-fallback" aria-hidden="true"></div>`+(window.GreywakeArtwork?.cardImage(generic,'thread-card-image')||'');
     const origin = item.proposedBy
       ? `<span class="thread-origin">PROPOSED BY ${item.proposedBy.toUpperCase()}</span>`
       : '';
@@ -280,6 +281,7 @@
         <p class="thread-summary">${item.summary}</p>
         <p class="thread-known">${item.known}</p>
         ${item.imageNote ? `<div class="thread-image-note">${item.imageNote}</div>` : ''}
+        ${window.GreywakeArtwork?.cardCaption(generic,'thread-image-note gw-generic-caption')||''}
         ${relevance ? `<div class="thread-relevance"><span>${relevance.label}</span><p>${relevance.text}</p></div>` : ''}
       </div>
     </article>`;

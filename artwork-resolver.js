@@ -1,7 +1,7 @@
 /* Shared artwork selection. This is presentation only, never a grant of knowledge.
    Pass already-visible records; approved public generic art conveys no canon. */
 (function(root,factory){
- const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GreywakeArtwork=api;
+ const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else {root.GreywakeArtwork=api;root.document?.addEventListener('error',e=>{const img=e.target;if(img?.matches?.('img[data-gw-generic-art]'))img.remove();},true);}
 })(typeof window==='object'?window:globalThis,function(){
  const own=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k);
  const safe=src=>typeof src==='string'&&/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:webp|png|jpe?g|avif)$/i.test(src)&&!/(?:^|\/)[^/]*(?:map|grid|hex)[^/]*(?:\/|$)/i.test(src);
@@ -32,5 +32,17 @@
   return entries.filter((a,i)=>entries.findIndex(b=>b.src===a.src)===i);
  }
  function resolve(context){return candidates(context)[0]||null}
- return {candidates,resolve,exact,safe};
+ // Shared card presentation consumes already-visible content only.
+ function cardFallback({visible,catalog,category,place}={}){
+  return resolve({visible,catalog,category,place,registry:{}});
+ }
+ const escAttr=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function cardImage(art,cls='gw-record-card-art'){
+  if(!art||!safe(art.src))return '';
+  return '<img class="'+escAttr(cls)+'" src="'+escAttr(art.src)+'" alt="" loading="lazy" decoding="async"'+(art.kind==='generic'?' data-gw-generic-art="true"':'')+'>';
+ }
+ function cardCaption(art,cls='gw-generic-caption'){
+  return art?.kind==='generic'?'<span class="'+escAttr(cls)+'">Atmospheric illustration — not an exact depiction</span>':'';
+ }
+ return {candidates,resolve,exact,safe,cardFallback,cardImage,cardCaption};
 });

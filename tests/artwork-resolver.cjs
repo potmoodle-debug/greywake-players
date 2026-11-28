@@ -49,3 +49,27 @@ assert.equal(resolve({visible:true,place:rumour,catalog:actual,category:'Locatio
 assert.equal(resolve({visible:false,place:rumour,catalog:actual,category:'Uncertain discoveries'}),null);
 assert.equal(resolve({visible:true,place,registry,catalog:actual}).kind,'dedicated');
 console.log('PASS: final four exact hashes, explicit shelter and passage categories, structural lead gate, neutral fallback and hidden record exclusion');
+
+ // Generic card fallback is reusable across future sessions and character views.
+ const {cardFallback,cardImage,cardCaption}=require('../artwork-resolver.js');
+ const visibleCard={visible:true,catalog:actual};
+ assert.equal(cardFallback({...visibleCard,visible:false}),null);
+ assert.equal(cardImage(null),'');
+ assert.equal(cardFallback(visibleCard).src,actual.assets['neutral-atmosphere'].src);
+ assert.equal(cardFallback({...visibleCard,category:'Natural shelters'}).src,actual.assets['natural-shelters'].src);
+ assert.equal(cardFallback({...visibleCard,category:'Uncertain discoveries'}).src,actual.assets['neutral-atmosphere'].src);
+ const future={key:'A future place',region:'A future region',familiarity:'reported',observations:[]};
+ assert.equal(cardFallback({...visibleCard,place:future,category:'Ancient ruins'}).src,actual.assets['neutral-atmosphere'].src);
+ assert.equal(cardFallback({...visibleCard,place:future,category:'Uncertain discoveries'}).src,actual.assets['uncertain-discoveries'].src);
+ const neutral=cardFallback(visibleCard);
+ assert(cardImage(neutral).includes('data-gw-generic-art'));
+ assert(cardCaption(neutral).includes('not an exact depiction'));
+ assert.equal(cardCaption({kind:'dedicated'}),'');
+ assert.equal(cardImage({src:'blob:private',kind:'generic'}),'');
+ assert.equal(cardImage({src:'assets/maps/secret.webp',kind:'generic'}),'');
+ assert(!cardImage(neutral,'x" onclick="evil').includes(' onclick="evil'));
+ for(const name of ['current-threads.js','personal-knowledge.js','gm-prep-library.js','gm-dynamic-scene.js','app.js','gm-operations.js']){
+   const code=fs.readFileSync(path.join(site,name),'utf8');new vm.Script(code,{filename:name});
+   assert(code.includes('cardFallback'),name+' should consume shared artwork resolver');
+ }
+ console.log('PASS: shared card fallback, future session/category, disclosure gates and surface syntax');

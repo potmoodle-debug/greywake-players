@@ -160,9 +160,11 @@
 
     const scenes=(prep.likelyScenes||[]).map((x,i)=>{
       const links=(x.records||[]).filter(recordExists).map(n=>`<button class="gm-prep-link" data-gm-record="${esc(n)}">${esc(n)} →</button>`).join('');
-      const art=/thirst.marrow/i.test(x.title)?'assets/canon/flora/thirst-marrow.webp':/haul/i.test(x.title)?'assets/generated-scenes/digger-yards.webp':'assets/generated-scenes/the-wastes-route.webp';
-      const artLabel=/thirst.marrow/i.test(x.title)?'Thirst-Marrow reference':'Atmospheric reference';
-      return `<article class="gm-ready-card"><div class="gm-ready-art"><img src="${art}" alt="${artLabel}" loading="lazy"><span>${artLabel}</span></div><div class="gm-ready-body"><small>${esc(x.readiness||'POSSIBLE')}</small><h3>${esc(x.title)}</h3><p>${esc(x.detail)}</p>${links?`<div class="gm-prep-links">${links}</div>`:''}<button type="button" class="gm-ready-activate" data-prep-activate="${esc(x.title)}">+ Add to RUN</button></div></article>`;
+      const r=window.GreywakeArtwork;const exact=r?.safe(x.image)?x.image:/thirst.marrow/i.test(x.title)?'assets/canon/flora/thirst-marrow.webp':'';
+      const generic=exact?null:r?.cardFallback({visible:true,catalog:window.GREYWAKE_GENERIC_ARTWORK,category:x.artworkCategory});
+      const art=exact||generic?.src||'';
+      const artLabel=exact?'Reference image':'Atmospheric illustration — not an exact depiction';
+      return `<article class="gm-ready-card"><div class="gm-ready-art">${exact?`<img src="${esc(art)}" alt="" loading="lazy">`:r?.cardImage(generic,'gw-prep-generic')||''}<span>${artLabel}</span></div><div class="gm-ready-body"><small>${esc(x.readiness||'POSSIBLE')}</small><h3>${esc(x.title)}</h3><p>${esc(x.detail)}</p>${links?`<div class="gm-prep-links">${links}</div>`:''}<button type="button" class="gm-ready-activate" data-prep-activate="${esc(x.title)}">+ Add to RUN</button></div></article>`;
     }).join('')||'<div class="gm-empty">No likely scenes loaded.</div>';
 
     const threads=(prep.unresolvedThreads||[]).map(x=>{
