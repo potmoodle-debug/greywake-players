@@ -115,7 +115,50 @@ async function readPath(root,path){const parts=path.split('/');if(parts.some(p=>
 async function resolveArt(h,n,mapData={}){const terrainPaths=new Set(Object.values(mapData).map(m=>m.terrainAsset).filter(Boolean));const out={};for(const [k,s] of Object.entries(n)){for(const m of s.matchAll(/!\[\[([^\]|#]+?\.(?:png|jpe?g|webp))(?=[\]|#])/gi)){if(!m[1].startsWith('Attachments/')||terrainPaths.has(m[1]))continue;try{const f=await readPath(h,m[1]);if(f.size>35000000)continue;out[k]=URL.createObjectURL(f);break;}catch{}}}return out;}
 function formatInline(v){let out='',last=0;for(const m of v.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g)){out+=esc(v.slice(last,m.index));out+='<button type="button" data-local-record="'+esc(m[1])+'" style="color:#e8cb85;background:none;border:0;border-bottom:1px dotted #a58c58;cursor:pointer">'+esc(m[2]||m[1].split('/').at(-1))+'</button>';last=m.index+m[0].length;}return (out+esc(v.slice(last))).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
 function markdownLocal(s){const lines=s.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'').split(/\r?\n/);let out='',i=0;while(i<lines.length){const line=lines[i];if(!line.trim()||/^!\[\[/.test(line)){i++;continue;}const h=line.match(/^(#{1,6}) (.+)$/);if(h){const tag='h'+Math.min(5,h[1].length+2);out+='<'+tag+'>'+formatInline(h[2])+'</'+tag+'>';i++;continue;}if(/^\|.*\|$/.test(line)){const rows=[];while(i<lines.length&&/^\|.*\|$/.test(lines[i]))rows.push(lines[i++].slice(1,-1).split('|').map(t=>t.trim()));out+='<div style="overflow:auto"><table style="width:100%;border-collapse:collapse">'+rows.filter(row=>!row.every(v=>/^:?-+:?$/.test(v))).map((row,j)=>'<tr>'+row.map(v=>'<'+(j?'td':'th')+' style="text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid #62563a">'+formatInline(v)+'</'+(j?'td':'th')+'>').join('')+'</tr>').join('')+'</table></div>';continue;}if(/^[-*] /.test(line)){out+='<ul>';while(i<lines.length&&/^[-*] /.test(lines[i]))out+='<li>'+formatInline(lines[i++].slice(2))+'</li>';out+='</ul>';continue;}out+='<p>'+formatInline(line)+'</p>';i++;}return '<div style="overflow-wrap:anywhere;line-height:1.65;font-size:15px">'+out+'</div>';}
-async function openRelated(name){if(!fullGM()||!vaultHandle)return;const epoch=privateEpoch;let body=Object.values(privateNotes).find(s=>noteHeading(s)===name.split('/').at(-1)||noteHeading(s).startsWith(name.split('/').at(-1)+' — '));if(!body){try{if(name.includes('/'))body=await(await readPath(vaultHandle,name.endsWith('.md')?name:name+'.md')).text();else for(const folder of ['04 Locations','03 NPCs','06 Creatures and Beasts','90 GM Only','00 Dashboard','05 Factions']){try{body=await(await readPath(vaultHandle,folder+'/'+name+'.md')).text();break;}catch{}}}catch{}}if(epoch!==privateEpoch||!fullGM())return;const d=document.createElement('dialog');d.dataset.privateRelated='1';d.style.cssText='width:min(940px,92vw);max-height:86vh;overflow:auto;background:#191a14;color:#eee5cd;border:1px solid #ad9457;padding:24px';d.innerHTML='<button type="button" data-close-related style="float:right">Close</button><small>PRIVATE LOCAL RECORD</small><h2>'+esc(name)+'</h2>'+(body?markdownLocal(body):'<p>Record not found in the selected local folders.</p>');d.querySelector('[data-close-related]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
+function mountCreatureGuideDialog(d,guide,images=[]){
+ d.className='gw-creature-guide-dialog';d.dataset.privateRelated='1';d.style.cssText='';
+ d.innerHTML='<div class="gw-guide-dialog-shell"><header class="gw-guide-toolbar"><div><small>PRIVATE LOCAL FIELD GUIDE</small><span>GM VIEW</span></div><button type="button" data-close-creature-guide>Close</button></header><div class="gw-guide-scroll">'+guide+'</div></div>';
+ d.querySelector('[data-close-creature-guide]').onclick=()=>d.close();
+ d.addEventListener('close',()=>{for(const image of images){if(image.owned&&localArt[image.key]===image.url){URL.revokeObjectURL(image.url);delete localArt[image.key];}}d.remove();});
+ document.body.append(d);d.showModal();
+}
+let relatedArtCounter=0;
+async function openRelated(name){
+ if(!fullGM()||!vaultHandle)return;
+ const epoch=privateEpoch;
+ let body='',sourcePath='';
+ const cached=Object.entries(privateNotes).find(([,source])=>noteHeading(source)===name.split('/').at(-1)||noteHeading(source).startsWith(name.split('/').at(-1)+' — '));
+ if(cached){body=cached[1];sourcePath=Object.entries(localSourceFiles).find(([,source])=>source===body)?.[0]||'';}
+ if(!body){
+  try{
+   if(name.includes('/')){sourcePath=name.endsWith('.md')?name:name+'.md';body=await(await readPath(vaultHandle,sourcePath)).text();}
+   else for(const folder of ['04 Locations','03 NPCs','06 Creatures and Beasts','90 GM Only','00 Dashboard','05 Factions']){
+    const candidate=folder+'/'+name+'.md';
+    try{body=await(await readPath(vaultHandle,candidate)).text();sourcePath=candidate;break;}catch{}
+   }
+  }catch{}
+ }
+ if(epoch!==privateEpoch||!fullGM())return;
+ const isCreature=window.GreywakeCreatureFieldGuide?.isCreature(body,sourcePath);
+ const imageEntries=[];
+ if(isCreature){
+  const paths=[...new Set([...body.matchAll(/!\[\[([^\]|#]+?\.(?:png|jpe?g|webp))(?=[\]|#])/gi)].map(match=>match[1].trim()))]
+   .filter(path=>path.startsWith('Attachments/')&&!path.split('/').some(part=>!part||part==='.'||part==='..')).slice(0,5);
+  for(const path of paths){
+   try{const file=await readPath(vaultHandle,path);if(file.size>35000000)continue;const url=URL.createObjectURL(file);const key='related-'+(++relatedArtCounter);localArt[key]=url;imageEntries.push({key,url,name:path.split('/').at(-1),owned:true});}catch{}
+  }
+ }
+ if(epoch!==privateEpoch||!fullGM()){
+  for(const image of imageEntries){if(localArt[image.key]===image.url){URL.revokeObjectURL(image.url);delete localArt[image.key];}}
+  return;
+ }
+ const guide=isCreature?window.GreywakeCreatureFieldGuide?.render({body,title:name,images:imageEntries,markdown:markdownLocal,sourcePath}):null;
+ const d=document.createElement('dialog');d.dataset.privateRelated='1';
+ if(guide){mountCreatureGuideDialog(d,guide,imageEntries);return;}
+ d.style.cssText='width:min(940px,92vw);max-height:86vh;overflow:auto;background:#191a14;color:#eee5cd;border:1px solid #ad9457;padding:24px';
+ d.innerHTML='<button type="button" data-close-related style="float:right">Close</button><small>PRIVATE LOCAL RECORD</small><h2>'+esc(name)+'</h2>'+(body?markdownLocal(body):'<p>Record not found in the selected local folders.</p>');
+ d.querySelector('[data-close-related]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+}
 
 let runCollapsed=new Set(),runFocus='',runScrollPending=false;
 const pinStorage='greywake.private.run.refs.v1';let pinSession='',restoringVault=false,restoreAttempted=false;
@@ -279,7 +322,12 @@ function guidanceHtml(id){const v=inlineGuidance[id];if(!v)return '';const headi
 function viewPrep(c){
  if(!(gm()||runGM())||!c||document.getElementById('gwPrepDetail'))return;
  const d=document.createElement('dialog');d.id='gwPrepDetail';d.style.cssText='width:min(1020px,92vw);max-height:88vh;overflow:auto;background:#191a14;color:#eee5cd;border:1px solid #8a7440;padding:24px';
- const meta=registryEntry(c);const hasNote=!!meta||preparedIds.has(c.id);const regional=Object.hasOwn(regionGuidance,c.id);
+ const meta=registryEntry(c);
+ const sourceBody=meta?localSourceFiles[meta.path]||'':'';
+ const registryImage=localArt['registry:'+c.id];
+ const creatureGuide=sourceBody?window.GreywakeCreatureFieldGuide?.render({body:sourceBody,title:c.title,images:registryImage?[{url:registryImage,name:c.title}]:[],markdown:markdownLocal,sourcePath:meta.path}):null;
+ if(creatureGuide){mountCreatureGuideDialog(d,creatureGuide,[]);return;}
+ const hasNote=!!meta||preparedIds.has(c.id);const regional=Object.hasOwn(regionGuidance,c.id);
  d.innerHTML='<header style="display:flex;justify-content:space-between;gap:16px;align-items:start"><div><small>'+esc(c.readiness)+' · '+esc(c.kind)+'</small><h2>'+esc(shownTitle(c))+'</h2></div><button type="button" data-close-prep aria-label="Close preparation">Close</button></header>'+(artMarkup(c,true)||(safe(c.image)?'<a href="'+esc(c.image)+'" target="_blank" rel="noopener noreferrer"><img style="width:100%;max-height:340px;object-fit:contain" src="'+esc(c.image)+'" alt="'+esc(c.image_label||c.title)+'"></a>':prepFallback(c,true)))+prepFallbackCaption(c)+'<h3>Overview</h3><p>'+esc(c.detail)+'</p>'+privateHtml(c)+(privateCard(c)?'<details><summary>Additional running guidance</summary>'+guidanceHtml(c.id)+'</details>':guidanceHtml(c.id))+'<h3>Private preparation and records</h3>'+(hasNote?'<p>The private session sheet contains the opening description, GM guidance, choices, consequences and source links. Open it in your synced Obsidian vault.</p><p><a data-open-note style="display:inline-block;padding:12px;border:1px solid #c3a66c;color:#e8d098" href="'+esc('obsidian://open?vault='+encodeURIComponent('Greywake')+'&file='+encodeURIComponent(meta?meta.path.replace(/\.md$/,'')+(meta.heading?'#'+meta.heading:''):'90 GM Only/Session 06 — Card Preparation#'+c.title))+'">Open detailed preparation in Obsidian ↗</a></p><p>Section: <strong>'+esc(c.title)+'</strong></p><p style="font-size:12px">Requires the latest private vault sync. The private notes are not stored on this website.</p>':regional?'<p>Use the synced private map to open the full location record for this hex.</p><p><a style="color:#e8d098" href="obsidian://open?vault=Greywake&amp;file='+encodeURIComponent('04 Locations/Greywake Canon Hex Map')+'">Open canonical map in Obsidian ↗</a></p>':'<p>No linked private preparation sheet is configured for this card.</p>')+'<hr>'+(privateCard(c)?'<button type="button" data-private-pin="'+esc(c.id)+'">Pin private card to RUN</button> ':'')+'<button type="button" class="gm-ready-activate" data-detail-activate>+ Add shared card to RUN</button>';
  d.querySelector('[data-close-prep]').onclick=()=>d.close();d.querySelector('[data-detail-activate]').onclick=()=>{d.close();window.GreywakeRunCardDialog?.({kind:c.kind,title:c.title,detail:c.detail,record:c.record,adversary_slug:c.adversary_slug});};d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
 }
