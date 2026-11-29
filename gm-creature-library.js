@@ -130,11 +130,12 @@
     if (!isCreature || type === 'flora' || /index|pipeline|template|harvesting/i.test(path.split('/').at(-1))) return null;
 
     const statText = cleanText(bodyOnly(source));
+    const sourceText = bodyOnly(source).replace(/\*\*/g,'').replace(/\*/g,'');
     const hasStats = /Difficulty\s*:\s*\d+/i.test(statText) && /(?:HP|Hit Points)\s*:\s*\d+/i.test(statText) && /Stress\s*:\s*\d+/i.test(statText) && /Thresholds\s*:\s*[\d/]+/i.test(statText);
     const tierMatch = source.match(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo)\b/i);
     const tierMatches = [...source.matchAll(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\b/gi)];
     const tierRoles = [...new Set(tierMatches.map(m => 'Tier ' + m[1] + ' ' + m[2]))];
-    const formMatch = statText.match(/Daggerheart Beastform:\s*Tier\s+([1-4])\s*[—–-]\s*([^\n]+)/i);
+    const formMatch = sourceText.match(/Daggerheart Beastform:\s*Tier\s+([1-4])\s*[—–-]\s*([^\r\n]+)/i);
     const hasAdversaryReference = /Daggerheart adversar(?:y|ies)|Tier\s+[1-4]\s+(?:Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\s+adversary/i.test(source);
     const explicitNoForm = /cannot Beastform|not a valid Beastform|Beastform:\s*\*\*No\*\*/i.test(source);
     const beastform = !isDeferred && !explicitNoForm && (!!formMatch || tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
