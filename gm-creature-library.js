@@ -81,9 +81,9 @@
       if (/^#{2,4}\s+/.test(line)) break;
       if (!line) { if (block.length) break; else continue; }
       if (/^!\[\[/.test(line) || /^\[![a-z-]+\]/i.test(line)) continue;
-      if (/^\*\*(?:Canon status|Daggerheart Beastform|Daggerheart adversary|Typical juvenile size|Overall size|Body length|Wingspan)\b/i.test(line)) continue;
-      if (/^>\s*\[!important\]/i.test(line) || /^>\s*\*\*Status:/i.test(line)) continue;
-      if (/^>\s*/.test(line)) continue;
+      if (/^\*\*(?:Canon status|Broad group|Family\/common group|Type|Daggerheart|Beastform|Geographic placement|Typical juvenile size|Overall size|Body length|Wingspan|Current status)\b/i.test(line)) continue;
+      if (/^>\s*(?:\[!important\]|\*\*(?:Status|Canon status|Mixed reference|Authority)\b)/i.test(line)) continue;
+      if (/^>\s*/.test(line)) { block.push(line.replace(/^>\s?/, '')); continue; }
       if (/^\*\*(?:Tier|Difficulty|Thresholds|HP|Stress|ATK|Damage)\b/i.test(line)) continue;
       block.push(line);
     }
