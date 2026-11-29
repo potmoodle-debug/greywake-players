@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "reportedAt": "2026-11-25T15:41:08.266Z",
-  "vaultHead": "aebbb24fc45b460aedeede7ce159092dc365d14a",
-  "outcome": "verified",
+  "reportedAt": "2026-11-29T14:51:18.488Z",
+  "vaultHead": "40278f5e3ea4633da31fa7372523f0eb918799d6",
+  "outcome": "committed",
   "lastVerifiedAt": null,
   "lastVerifiedCommit": null,
   "obsidianSync": "pending",
@@ -10,7 +10,7 @@
   "openDecisions": null,
   "assetPending": 0,
   "assetValidation": "passed",
-  "assetCheckedAt": "2026-11-25T15:38:59Z",
+  "assetCheckedAt": "2026-11-29T14:50:58Z",
   "openErrors": null,
   "privacy": "warning"
 }
