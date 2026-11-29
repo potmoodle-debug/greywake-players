@@ -127,13 +127,13 @@ function behaviourProfile(body) {
       continue;
     }
     let label = 'Typical behaviour', mark = '◈';
-    if (/turns stones|investigat|forag|feed|search|root|crevice/i.test(clause)) { label = 'Foraging'; mark = '⌕'; }
+    if (/remember|familiar|territor|feeding ground|route/i.test(clause)) { label = 'Memory & territory'; mark = '⌖'; }
+    else if (/turns stones|investigat|forag|feed|search|root|crevice/i.test(clause)) { label = 'Foraging'; mark = '⌕'; }
     else if (/freez|detect|listen|watch|notice|traveller|movement/i.test(clause)) { label = 'Sensing danger'; mark = '◎'; }
     else if (/retreat|withdraw|flee|escape|approach/i.test(clause)) { label = 'Withdrawal'; mark = '↗'; }
     else if (/corner|armou?r|warning|warn|guttural|defensive|present/i.test(clause)) { label = 'Warning display'; mark = '△'; }
     else if (/attack|strike|claw|bite|charge|fight/i.test(clause)) { label = 'If attacked'; mark = '↯'; }
     else if (/mother|young|nest|offspring|solitary|group|herd|pack|pair/i.test(clause)) { label = 'Social behaviour'; mark = '⌂'; }
-    else if (/remember|familiar|territor|feeding ground|route/i.test(clause)) { label = 'Memory & territory'; mark = '⌖'; }
     cards.push({label,mark,text:clause.replace(/[.!?]+$/, '')});
   }
   return {temperament,cards};
@@ -144,7 +144,7 @@ function fieldSignProfile(body) {
   if (!clauses.length) return {evidence:[],notes:[]};
   const first = clauses.shift().replace(/[.!?]+$/, '');
   const evidence = first.split(/,|\band\b/i).map(item=>item.trim()).filter(Boolean);
-  const notes = clauses.map(text => {
+  const rawNotes = clauses.map(text => {
     let label = 'Field interpretation', mark = '⌕';
     if (/distinguish|track|feeding|scavenging|excavation/i.test(text)) { label = 'Read the evidence'; mark = '◎'; }
     else if (/salvage|masonry|claim|digging|undermin/i.test(text)) { label = 'Site implications'; mark = '⌖'; }
@@ -152,14 +152,20 @@ function fieldSignProfile(body) {
     else if (/meren|medicinal|medical|application established/i.test(text)) { label = 'Possible relevance'; mark = '＋'; }
     return {label,mark,text:text.replace(/[.!?]+$/, '')};
   });
-  return {evidence,notes};
+  const notes = [];
+  for (const note of rawNotes) {
+    const previous = notes[notes.length-1];
+    if (previous && previous.label === note.label) previous.text += '; ' + note.text;
+    else notes.push({...note});
+  }
+  return {evidence:evidence.map(item=>item.charAt(0).toUpperCase()+item.slice(1)),notes};
 }
 
 function runningReminders(guidance) {
   const text = String(guidance || '').replace(/\s+/g,' ').trim();
   const firstPeriod = text.indexOf('.');
   const remainder = firstPeriod >= 0 ? text.slice(firstPeriod + 1).trim() : '';
-  return splitObservations(remainder).map(text => {
+  const raw = splitObservations(remainder).map(text => {
     let label = 'GM reminder', mark = '◈';
     if (/do not pursue|fleeing/i.test(text)) { label = 'Pursuit'; mark = '↗'; }
     else if (/telegraph|structural danger|observation from safety/i.test(text)) { label = 'Signal danger'; mark = '△'; }
@@ -167,6 +173,13 @@ function runningReminders(guidance) {
     else if (/no automatic|no forced|no guaranteed|beastform|thirst-marrow/i.test(text)) { label = 'Keep outcomes open'; mark = '◇'; }
     return {label,mark,text:text.replace(/[.!?]+$/, '')};
   });
+  const reminders = [];
+  for (const item of raw) {
+    const previous = reminders[reminders.length-1];
+    if (previous && previous.label === item.label) previous.text += '; ' + item.text;
+    else reminders.push({...item});
+  }
+  return reminders;
 }
 
 function defaultMarkdown(value) {
