@@ -134,7 +134,9 @@ function behaviourProfile(body) {
     else if (/corner|armou?r|warning|warn|guttural|defensive|present/i.test(clause)) { label = 'Warning display'; mark = '△'; }
     else if (/attack|strike|claw|bite|charge|fight/i.test(clause)) { label = 'If attacked'; mark = '↯'; }
     else if (/mother|young|nest|offspring|solitary|group|herd|pack|pair/i.test(clause)) { label = 'Social behaviour'; mark = '⌂'; }
-    cards.push({label,mark,text:clause.replace(/[.!?]+$/, '')});
+    const previous = cards.find(item => item.label === label);
+    if (previous) previous.text += '; ' + clause.replace(/[.!?]+$/, '');
+    else cards.push({label,mark,text:clause.replace(/[.!?]+$/, '')});
   }
   return {temperament,cards};
 }
