@@ -159,6 +159,7 @@
     const tierMatches = [...source.matchAll(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\b/gi)];
     const tierRoles = [...new Set(tierMatches.map(m => 'Tier ' + m[1] + ' ' + m[2]))];
     const formMatch = sourceText.match(/Daggerheart Beastform:\s*Tier\s+([1-4])\s*[—–-]\s*([^\r\n]+)/i);
+    const beastformTemplateOnly = /mechanical template only|rules template only/i.test(sourceText);
     const hasAdversaryReference = /Daggerheart adversar(?:y|ies)|Tier\s+[1-4]\s+(?:Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\s+adversary/i.test(source);
     const explicitNoForm = /cannot Beastform|not a valid Beastform|Beastform:\s*\*\*No\*\*/i.test(source);
     const beastform = !isDeferred && !explicitNoForm && (!!formMatch || tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
@@ -183,7 +184,7 @@
       : isDeferred ? 'Deferred design · no active profile'
       : hazardFirst ? 'Tier ' + hazardFirst[1] + ' hazard-first · no full adversary profile'
       : tierRoles.length > 1 ? tierRoles[0].split(' ').slice(0,2).join(' ') + ' variants · ' + tierRoles.length + ' roles noted'
-      : formMatch ? 'Tier ' + formMatch[1] + ' · ' + formMatch[2].trim() + ' Beastform'
+      : formMatch ? 'Tier ' + formMatch[1] + ' · ' + formMatch[2].trim() + (beastformTemplateOnly ? ' rules template' : ' Beastform')
       : tierRoles.length === 1 ? tierRoles[0] + ' noted · no full stat block'
       : beastform ? (tagsTier ? 'Tier ' + tagsTier + ' Beastform' : 'Beastform')
       : 'No adversary profile';
