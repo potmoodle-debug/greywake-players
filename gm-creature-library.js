@@ -86,14 +86,19 @@
   }
 
   function roleFor(type, tags, source, status) {
-    const text = (tags.join(' ') + ' ' + cleanText(bodyOnly(source))).toLowerCase();
+    const tagText = tags.join(' ').toLowerCase();
+    const text = (tagText + ' ' + cleanText(bodyOnly(source))).toLowerCase();
     if (type === 'beast') return 'Working animal / companion';
     if (type === 'creature-taxon') return 'Family / taxon';
     if (status === 'resolved-encounter-reference') return 'Encounter group';
+    if (/pursuit-predator|pack-predator|stalking-arachnid|(?:^|\s)predator(?:\s|$)/.test(tagText)) return 'Predator';
+    if (/nimble-grazer|(?:^|\s)grazer(?:\s|$)/.test(tagText)) return 'Grazer';
+    if (/aquatic-scout|water-system/.test(tagText)) return 'Water-system fauna';
     if (/hazard[\s-]+first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
+    if (/\bscavenger\b|insectivore/.test(text)) return 'Scavenger / insectivore';
     if (/forager|omnivore/.test(text)) return 'Forager / omnivore';
-    if (/\bscavenger\b|insectivore|carrion/.test(text)) return 'Scavenger / insectivore';
-    if (/pursuit-predator|pack-predator|\bpredator\b/.test(text)) return 'Predator';
+    if (/\bcarrion\b/.test(text)) return 'Scavenger';
+    if (/\bpredator\b/.test(text) && !/not (?:an? )?(?:apex )?predator/.test(text)) return 'Predator';
     if (/\bgrazer\b|graze/.test(text)) return 'Grazer';
     if (/aquatic|amphibious|water-system|cistern|seep channel/.test(text)) return 'Water-system fauna';
     if (/burrower|burrowing|subterranean|under the ground/.test(text)) return 'Burrower';
@@ -129,8 +134,10 @@
     const tierMatch = source.match(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo)\b/i);
     const tierMatches = [...source.matchAll(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\b/gi)];
     const tierRoles = [...new Set(tierMatches.map(m => 'Tier ' + m[1] + ' ' + m[2]))];
+    const formMatch = statText.match(/Daggerheart Beastform:\s*Tier\s+([1-4])\s*[—–-]\s*([^\n]+)/i);
+    const hasAdversaryReference = /Daggerheart adversar(?:y|ies)|Tier\s+[1-4]\s+(?:Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\s+adversary/i.test(source);
     const explicitNoForm = /cannot Beastform|not a valid Beastform|Beastform:\s*\*\*No\*\*/i.test(source);
-    const beastform = !isDeferred && !explicitNoForm && (tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
+    const beastform = !isDeferred && !explicitNoForm && (!!formMatch || tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
     const statusValue = String(fm.status || '').toLowerCase();
     const shared = fm.audience === 'party' || fm.publish === true || sharedNames.includes(title);
     let statusLabel = 'Canon record';
@@ -143,7 +150,7 @@
     else if (fm.audience === 'gm' || fm.publish === false) statusLabel = 'GM-only';
     const category = isDeferred ? 'deferred' : isHistorical ? 'historical' : type === 'beast' ? 'working' : type === 'creature-taxon' || fm.status === 'resolved-encounter-reference' ? 'groups' : 'species';
     const summary = firstSectionText(source, ['Game function', 'Encounter use', 'Behaviour and escalation', 'Ecology', 'Behaviour', 'Anatomy and appearance', 'Appearance', 'Overview']) || firstTextBlock(bodyOnly(source)) || 'No concise description is recorded.';
-    const use = firstSectionText(source, ['Game function', 'Encounter use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : beastform ? 'Recorded Beastform expression.' : type === 'beast' ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
+    const use = firstSectionText(source, ['Game function', 'Encounter use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : hasAdversaryReference ? 'Daggerheart adversary reference recorded; full stat values are not present in this note.' : beastform ? 'Recorded Beastform expression.' : type === 'beast' ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
     const habitat = firstSectionText(source, ['Habitat', 'Shelter', 'Ecology']);
     const tagsTier = (tags.find(x => /^tier-[1-4]$/i.test(x)) || '').replace(/^tier-/i, '');
     const hazardFirst = source.match(/Daggerheart use:\s*Tier\s+([1-4])\s+hazard first/i);
@@ -152,13 +159,14 @@
       : isDeferred ? 'Deferred design · no active profile'
       : hazardFirst ? 'Tier ' + hazardFirst[1] + ' hazard-first · no full adversary profile'
       : tierRoles.length > 1 ? tierRoles[0].split(' ').slice(0,2).join(' ') + ' variants · ' + tierRoles.length + ' roles noted'
+      : formMatch ? 'Tier ' + formMatch[1] + ' · ' + formMatch[2].trim() + ' Beastform'
       : tierRoles.length === 1 ? tierRoles[0] + ' noted · no full stat block'
       : beastform ? (tagsTier ? 'Tier ' + tagsTier + ' Beastform' : 'Beastform')
       : 'No adversary profile';
     const placement = placementFor(source);
     const aliases = Array.isArray(fm.aliases) ? fm.aliases.join(' ') : String(fm.aliases || '');
     const searchable = [title, aliases, tags.join(' '), summary, use, habitat, cleanText(bodyOnly(source))].join(' ').toLowerCase();
-    return {id:path,path,title,type,tags,aliases,summary:summary.slice(0,320),use:use.slice(0,260),habitat:habitat.slice(0,180),statusLabel,category,role:roleFor(type,tags,source,fm.status),hasStats,beastform,tier,placement,imagePath:imagePaths(source)[0]||'',searchable,isDeferred,isHistorical,indexOnly:false};
+    return {id:path,path,title,type,tags,aliases,summary:summary.slice(0,320),use:use.slice(0,260),habitat:habitat.slice(0,180),statusLabel,category,role:roleFor(type,tags,source,fm.status),hasStats,hasAdversaryReference,beastform,tier,placement,imagePath:imagePaths(source)[0]||'',searchable,isDeferred,isHistorical,indexOnly:false};
   }
 
   function parseIndexEntries(indexSource, existingNames = []) {
@@ -226,6 +234,7 @@
       if(category!=='all'&&entry.category!==category)return false;
       if(role!=='all'&&entry.role!==role)return false;
       if(readiness==='adversary'&&!entry.hasStats)return false;
+      if(readiness==='reference'&&(!entry.hasAdversaryReference||entry.hasStats))return false;
       if(readiness==='beastform'&&!entry.beastform)return false;
       if(readiness==='field'&&(entry.hasStats||entry.beastform))return false;
       if(placement!=='all'&&entry.placement!==placement)return false;
@@ -238,7 +247,7 @@
       ?'<img data-creature-local-image="'+esc(entry.id)+'" alt="" loading="lazy">'
       :fallback?'<img src="'+esc(fallback)+'" alt="" loading="lazy">'
       :'<div class="gw-creature-library-placeholder"><span>FIELD RECORD</span><strong>'+esc(entry.role.toUpperCase())+'</strong></div>';
-    const badges=['<span class="gw-creature-badge">'+esc(entry.statusLabel)+'</span>','<span class="gw-creature-badge subtle">'+esc(entry.tier)+'</span>',entry.beastform?'<span class="gw-creature-badge form">BEASTFORM</span>':''].filter(Boolean).join('');
+    const badges=['<span class="gw-creature-badge">'+esc(entry.statusLabel)+'</span>','<span class="gw-creature-badge subtle">'+esc(entry.tier)+'</span>',entry.beastform?'<span class="gw-creature-badge form">BEASTFORM</span>':'',entry.hasAdversaryReference&&!entry.hasStats?'<span class="gw-creature-badge reference">ADVERSARY REFERENCE</span>':''].filter(Boolean).join('');
     const habitat=entry.habitat?'<p class="gw-creature-habitat">'+esc(entry.habitat)+'</p>':'';
     return '<article class="gw-creature-library-card" data-creature-card="'+esc(entry.id)+'"><div class="gw-creature-library-image">'+image+'<span class="gw-creature-role">'+esc(entry.role.toUpperCase())+'</span></div><div class="gw-creature-library-copy"><div class="gw-creature-card-badges">'+badges+'</div><h3>'+esc(entry.title)+'</h3><p>'+esc(entry.summary)+'</p>'+habitat+'<div class="gw-creature-card-use"><small>TABLE USE</small><span>'+esc(entry.use)+'</span></div><div class="gw-creature-card-footer"><button type="button" data-creature-open="'+esc(entry.id)+'">'+(entry.indexOnly?'View index note':'Open field record')+' →</button><span>'+(entry.placement==='unassigned'?'UNPLACED':entry.placement==='unknown'?'PLACEMENT OPEN':'PLACED')+'</span></div></div></article>';
   }
@@ -306,8 +315,8 @@
   }
   function shellHTML() {
     const categories=['all','species','working','groups','forms','sparse','historical','deferred'];
-    return '<section class="gw-creature-library"><header class="gw-creature-library-hero"><div><small>PRIVATE GM FIELD LIBRARY</small><h2>Greywake Creatures</h2><p>Browse the living ecology, working animals, established names, encounter groups and retained designs. Open a record when something becomes useful at the table.</p><span class="gw-creature-local-label">READ-ONLY · LOCAL OBSIDIAN VAULT · NOTHING UPLOADED</span></div><div class="gw-creature-library-stats"><div><strong data-stat-total>—</strong><span>ACTIVE RECORDS</span></div><div><strong data-stat-adversary>—</strong><span>ADVERSARIES</span></div><div><strong data-stat-beastform>—</strong><span>BEASTFORMS</span></div><div><strong data-stat-sparse>—</strong><span>SPARSE</span></div></div></header>' +
-      '<div class="gw-creature-library-toolbar"><label class="gw-creature-search"><span>SEARCH CREATURES</span><input type="search" data-creature-search placeholder="Name, habitat, behaviour, use…"></label><label><span>TABLE USE</span><select data-creature-readiness><option value="all">All uses</option><option value="adversary">Adversary profiles</option><option value="beastform">Beastforms</option><option value="field">Field creatures / non-combat</option></select></label><label><span>ROLE</span><select data-creature-role><option value="all">All roles</option></select></label><label><span>PLACEMENT</span><select data-creature-placement><option value="all">All locations</option><option value="assigned">Placed</option><option value="unassigned">Unassigned</option><option value="unknown">Not established</option></select></label><button type="button" data-creature-refresh>↻ Refresh vault</button></div>' +
+    return '<section class="gw-creature-library"><header class="gw-creature-library-hero"><div><small>PRIVATE GM FIELD LIBRARY</small><h2>Greywake Creatures</h2><p>Browse the living ecology, working animals, established names, encounter groups and retained designs. Open a record when something becomes useful at the table.</p><span class="gw-creature-local-label">READ-ONLY · LOCAL OBSIDIAN VAULT · NOTHING UPLOADED</span></div><div class="gw-creature-library-stats"><div><strong data-stat-total>—</strong><span>ACTIVE RECORDS</span></div><div><strong data-stat-adversary>—</strong><span>FULL STATBLOCKS</span></div><div><strong data-stat-beastform>—</strong><span>BEASTFORMS</span></div><div><strong data-stat-sparse>—</strong><span>SPARSE</span></div></div></header>' +
+      '<div class="gw-creature-library-toolbar"><label class="gw-creature-search"><span>SEARCH CREATURES</span><input type="search" data-creature-search placeholder="Name, habitat, behaviour, use…"></label><label><span>TABLE USE</span><select data-creature-readiness><option value="all">All uses</option><option value="adversary">Full adversary profiles</option><option value="reference">Adversary references</option><option value="beastform">Beastforms</option><option value="field">Field creatures / non-combat</option></select></label><label><span>ROLE</span><select data-creature-role><option value="all">All roles</option></select></label><label><span>PLACEMENT</span><select data-creature-placement><option value="all">All locations</option><option value="assigned">Placed</option><option value="unassigned">Unassigned</option><option value="unknown">Not established</option></select></label><button type="button" data-creature-refresh>↻ Refresh vault</button></div>' +
       '<nav class="gw-creature-category-tabs" aria-label="Creature categories">'+categories.map(key=>'<button type="button" data-creature-category="'+key+'" aria-pressed="'+(key==='all')+'">'+categoryLabel(key)+'</button>').join('')+'</nav>' +
       '<div class="gw-creature-library-meta"><span data-creature-count>Loading records…</span><span data-creature-source>Waiting for private vault connection</span></div><div class="gw-creature-library-grid" data-creature-grid><div class="gw-creature-library-loading">Reading the local creature index…</div></div>' +
       '<details class="gw-creature-library-legend"><summary>How to read this catalogue</summary><div><p><strong>Player-shared / GM-only</strong> describes the current record boundary, not what every character personally knows.</p><p><strong>Working canon</strong> and <strong>under-documented</strong> entries preserve uncertainty. They are not invitations to fill gaps automatically.</p><p><strong>Adversary profile</strong> means a Daggerheart stat block is present in the local note. A creature without one can still be useful as an animal, clue, hazard or environmental presence.</p><p><strong>Deferred design</strong> is not active canon. Historical and encounter records are retained for continuity.</p></div></details></section>';

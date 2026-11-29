@@ -33,11 +33,23 @@ const cacklemaw = [
 const cacklemawRecord = L.parseRecord('06 Creatures and Beasts/Cacklemaw.md',cacklemaw);
 assert.equal(cacklemawRecord.hasStats,false);
 assert.equal(cacklemawRecord.tier,'Tier 1 variants · 4 roles noted');
+assert.equal(cacklemawRecord.role,'Predator');
+
+const youngCacklemaw = [
+  '---','type: creature','tags: [greywake, creature, druid-form, tier-1, pack-predator]','---',
+  '# Young Cacklemaw','**Daggerheart Beastform:** Tier 1 — Pack Predator',
+  '**Daggerheart adversary:** Tier 1 — Standard'
+].join('\n');
+const youngRecord = L.parseRecord('06 Creatures and Beasts/Young Cacklemaw.md',youngCacklemaw);
+assert.equal(youngRecord.role,'Predator');
+assert.equal(youngRecord.tier,'Tier 1 · Pack Predator Beastform');
+assert.equal(youngRecord.hasAdversaryReference,true);
 
 const foldling = [
   '---','type: creature','tags: [greywake, creature, fauna]','---',
   '# Foldling','## Ecology','A scavenger and insectivore adapted to deep ruins.',
   '## Behaviour','It avoids people rather than hunting them.',
+  '**Daggerheart Beastform:** Tier 1 — Agile Scout',
   '## Beastform expression','Agile Scout.'
 ].join('\n');
 assert.equal(L.parseRecord('06 Creatures and Beasts/Foldling.md',foldling).role,'Scavenger / insectivore');
