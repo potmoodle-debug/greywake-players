@@ -90,7 +90,7 @@
     if (type === 'beast') return 'Working animal / companion';
     if (type === 'creature-taxon') return 'Family / taxon';
     if (status === 'resolved-encounter-reference') return 'Encounter group';
-    if (/hazard[\\s-]+first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
+    if (/hazard[\s-]+first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
     if (/forager|omnivore/.test(text)) return 'Forager / omnivore';
     if (/\bscavenger\b|insectivore|carrion/.test(text)) return 'Scavenger / insectivore';
     if (/pursuit-predator|pack-predator|\bpredator\b/.test(text)) return 'Predator';
@@ -127,6 +127,8 @@
     const statText = cleanText(bodyOnly(source));
     const hasStats = /Difficulty\s*:\s*\d+/i.test(statText) && /(?:HP|Hit Points)\s*:\s*\d+/i.test(statText) && /Stress\s*:\s*\d+/i.test(statText) && /Thresholds\s*:\s*[\d/]+/i.test(statText);
     const tierMatch = source.match(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo)\b/i);
+    const tierMatches = [...source.matchAll(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\b/gi)];
+    const tierRoles = [...new Set(tierMatches.map(m => 'Tier ' + m[1] + ' ' + m[2]))];
     const explicitNoForm = /cannot Beastform|not a valid Beastform|Beastform:\s*\*\*No\*\*/i.test(source);
     const beastform = !isDeferred && !explicitNoForm && (tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
     const statusValue = String(fm.status || '').toLowerCase();
@@ -144,8 +146,6 @@
     const use = firstSectionText(source, ['Game function', 'Encounter use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : beastform ? 'Recorded Beastform expression.' : type === 'beast' ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
     const habitat = firstSectionText(source, ['Habitat', 'Shelter', 'Ecology']);
     const tagsTier = (tags.find(x => /^tier-[1-4]$/i.test(x)) || '').replace(/^tier-/i, '');
-    const tierMatches = [...source.matchAll(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo|Minion)\b/gi)];
-    const tierRoles = [...new Set(tierMatches.map(m => 'Tier ' + m[1] + ' ' + m[2]))];
     const hazardFirst = source.match(/Daggerheart use:\s*Tier\s+([1-4])\s+hazard first/i);
     const tier = hasStats && tierMatch ? 'Tier ' + tierMatch[1] + ' · ' + tierMatch[2]
       : hasStats ? (tagsTier ? 'Tier ' + tagsTier + ' adversary' : 'Adversary profile')
