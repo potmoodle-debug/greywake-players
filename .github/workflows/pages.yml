@@ -36,6 +36,7 @@ jobs:
           node tests/travel-knowledge.cjs
           node tests/artwork-resolver.cjs
           node tests/gm-creature-field-guide.mjs
+          node tests/gm-creature-library.mjs
 
       - name: Build direct image assets
         shell: bash

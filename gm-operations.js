@@ -1,5 +1,5 @@
 (() => {
-  const ROUTES={run:'#/gm-session',prep:'#/gm-prep',update:'#/gm-update',world:'#/gm-world',inbox:'#/gm-inbox',players:'#/gm-players',whiteboard:'#/gm-whiteboard'};
+  const ROUTES={run:'#/gm-session',prep:'#/gm-prep',creatures:'#/gm-creatures',update:'#/gm-update',world:'#/gm-world',inbox:'#/gm-inbox',players:'#/gm-players',whiteboard:'#/gm-whiteboard'};
   const CAPTURE_KEY='greywake-gm-captures-v1';
   const CAPTURE_TYPES=[['fact','Fact established'],['npc','NPC decision'],['discovery','Player discovery'],['promise','Player promise'],['rumour','New rumour'],['faction','Faction change'],['resource','Item / resource change'],['question','New question'],['canon','Canon candidate']];
   const STAGES=['captured','proposed','canonised','revealed','resolved'];
@@ -25,6 +25,7 @@
     const h=location.hash||'#/';
     if(h.startsWith('#/gm-world/record/'))return{type:'record',name:decodeURIComponent(h.slice('#/gm-world/record/'.length))};
     if(h===ROUTES.prep||h==='#/gm-between')return{type:'prep'};
+    if(h===ROUTES.creatures)return{type:'creatures'};
     if(h===ROUTES.update)return{type:'update'};
     if(h===ROUTES.world||h==='#/gm-archive')return{type:'world'};
     if(h===ROUTES.inbox)return{type:'inbox'};
@@ -62,10 +63,11 @@
     const defs=[['RUN',ROUTES.run],['PREP',ROUTES.prep],['UPDATE',ROUTES.update],['WORLD',ROUTES.world],['INBOX',ROUTES.inbox]];
     PLAYER_NAV_IDS.forEach((id,i)=>{const b=document.getElementById(id);if(!b)return;b.textContent=defs[i][0];b.dataset.gmRoute=defs[i][1];b.removeAttribute('onclick');b.removeAttribute('data-primary-section')});
     let white=document.getElementById('gmWhiteboardNav');if(!white){white=document.createElement('button');white.id='gmWhiteboardNav';nav.appendChild(white)}white.type='button';white.textContent='WHITEBOARD';white.dataset.gmRoute=ROUTES.whiteboard;
+    let creatures=document.getElementById('gmCreaturesNav');if(!creatures){creatures=document.createElement('button');creatures.id='gmCreaturesNav';nav.insertBefore(creatures,white)}creatures.type='button';creatures.textContent='CREATURES';creatures.dataset.gmRoute=ROUTES.creatures;
     let extra=document.getElementById('gmPlayersNav');if(!extra){extra=document.createElement('button');extra.id='gmPlayersNav';nav.appendChild(extra)}extra.type='button';extra.textContent='PLAYERS';extra.dataset.gmRoute=ROUTES.players;
   }
   function restoreNav(){
-    document.getElementById('gmPlayersNav')?.remove();document.getElementById('gmWhiteboardNav')?.remove();
+    document.getElementById('gmPlayersNav')?.remove();document.getElementById('gmWhiteboardNav')?.remove();document.getElementById('gmCreaturesNav')?.remove();
     PLAYER_NAV_IDS.forEach(id=>{const b=document.getElementById(id);if(!b||!b.dataset.gmOriginalSaved)return;b.textContent=b.dataset.gmOriginalText||'';const oc=b.dataset.gmOriginalOnclick||'';if(oc)b.setAttribute('onclick',oc);else b.removeAttribute('onclick');const sec=b.dataset.gmOriginalSection||'';if(sec)b.dataset.primarySection=sec;delete b.dataset.gmRoute})
     restoreSidebar();
   }
@@ -82,6 +84,7 @@
         <div class="gm-sidebar-links">
           <button type="button" data-gm-side-route="${ROUTES.run}"><span>RUN</span><small>Live session cockpit</small></button>
           <button type="button" data-gm-side-route="${ROUTES.prep}"><span>PREP</span><small>Prepare the next session</small></button>
+          <button type="button" data-gm-side-route="${ROUTES.creatures}"><span>CREATURES</span><small>Browse the complete bestiary</small></button>
           <button type="button" data-gm-side-route="${ROUTES.update}"><span>UPDATE</span><small>Pipeline health & captures</small></button>
           <button type="button" data-gm-side-route="${ROUTES.world}"><span>WORLD</span><small>GM records and campaign state</small></button>
           <button type="button" data-gm-side-route="${ROUTES.inbox}"><span>INBOX</span><small>Player questions and interests</small></button>
@@ -222,7 +225,9 @@
   async function copyObsidian(){const active=readCaptures().filter(x=>x.stage!=='resolved'),lines=['# Greywake Session Capture','',`Source: GM site staging · ${new Date().toLocaleDateString('en-GB')}`,'','> Staging only. Obsidian remains canon authority.','',...active.map(x=>`- [ ] **${CAPTURE_TYPES.find(([k])=>k===x.type)?.[1]||x.type}** — ${x.text} _(${STAGE_LABELS[x.stage]||x.stage})_`)];await navigator.clipboard?.writeText(lines.join('\n'))}
   function renderUpdate(){return `${authority()}${head('UPDATE','Pipeline health.','Direct Co-DM updates, authoritative vault synchronization, publication and evidence.')}${coDMControls()}<section class="gm-update-hero"><small>LOCAL STAGING</small><strong>${activeCaptureCount()}</strong><span>local captures waiting</span><p>Update and handoff controls include the active local capture queue. This site does not write canon or send chat messages automatically.</p></section><div class="gm-ops-grid"><section class="gm-panel full" id="gmPipelineHealthHost"><small>PIPELINE HEALTH</small><h2>Loading diagnostics…</h2><p>If this remains visible, reload the page.</p></section><section class="gm-panel full"><small>CAPTURED CHANGES</small><h2>Review what actually happened</h2>${captureList(false)}<div class="gm-row-actions"><button id="gmCopyObsidian" class="gm-inline-action">Copy active queue for Obsidian</button></div></section></div>`}
 
-  function renderWorld(){return`${authority()}${head('WORLD','Browse Greywake.','The encyclopaedia belongs here, not between you and the live game.')}<div class="gm-world-grid">${tile('Known People','PEOPLE','Portraits, relationships and known NPC records.','assets/brannic-hale.jpg')}${tile('Known Locations','PLACES','Settlement, routes and known locations.','assets/tower-distant.jpg')}${tile('Known Flora and Fauna','CREATURES','Known ecology and creature records.','assets/cacklemaw.jpg')}${tile('Greywake','SETTING','Settlement record and connected material.','assets/tower-distant.jpg')}</div><div class="gm-ops-grid"><section class="gm-panel wide"><small>CANON</small><h2>Status quo, not lore sprawl</h2><p>The current Canon Status Quo Register remains the highest Greywake setting authority. The site should surface it operationally, never replace it.</p></section><section class="gm-panel"><small>HISTORY</small><h2>Resolved material stays out of the way</h2><p>Historical and superseded material belongs here rather than competing with the live state.</p></section></div>`}
+  function renderCreatures(){return`${authority()}${head('FIELD LIBRARY','Greywake Creatures.','A visual index of creatures, animals and ecological possibilities recorded in the private vault. Browse by role, table use, placement and status.')}<div id="gmCreatureLibraryHost"></div>`}
+
+  function renderWorld(){return`${authority()}${head('WORLD','Browse Greywake.','The encyclopaedia belongs here, not between you and the live game.')}<div class="gm-world-grid">${tile('Known People','PEOPLE','Portraits, relationships and known NPC records.','assets/brannic-hale.jpg')}${tile('Known Locations','PLACES','Settlement, routes and known locations.','assets/tower-distant.jpg')}<button type="button" class="gm-nav-card is-clickable" data-gm-go="creatures"><img src="assets/cacklemaw.jpg" alt="" loading="lazy"><div><small>CREATURES</small><strong>Creature Library</strong><span>All recorded fauna, working animals, groups and retained designs.</span><em>Open →</em></div></button>${tile('Greywake','SETTING','Settlement record and connected material.','assets/tower-distant.jpg')}</div><div class="gm-ops-grid"><section class="gm-panel wide"><small>CANON</small><h2>Status quo, not lore sprawl</h2><p>The current Canon Status Quo Register remains the highest Greywake setting authority. The site should surface it operationally, never replace it.</p></section><section class="gm-panel"><small>HISTORY</small><h2>Resolved material stays out of the way</h2><p>Historical and superseded material belongs here rather than competing with the live state.</p></section></div>`}
   function renderRecord(name){
     const item=window.GREYWAKE_DATA?.[name];
     if(!item)return`${authority()}${head('WORLD','Record unavailable.','This record is not currently present in the site dataset.')}<button class="gm-inline-action" data-gm-go="world">← Back to World</button>`;
@@ -305,7 +310,7 @@
     ensureStyles();const workspace=ensureWorkspace();if(!fullGM()){workspace.classList.add('hidden');restoreNav();return}
     if(!location.hash||location.hash==='#/'){location.hash=ROUTES.run;return}
     configureNav();ensureGMSidebar();ensureGMRecordSidebarRouting();const r=route();restoreInboxThreads();['home','brainView','article','playerPortal','characterPageView'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
-    workspace.innerHTML=r.type==='prep'?renderPrep():r.type==='update'?renderUpdate():r.type==='world'?renderWorld():r.type==='record'?renderRecord(r.name):r.type==='inbox'?renderInbox():r.type==='players'?renderPlayers():r.type==='whiteboard'?renderWhiteboard():renderRun();
+    workspace.innerHTML=r.type==='prep'?renderPrep():r.type==='creatures'?renderCreatures():r.type==='update'?renderUpdate():r.type==='world'?renderWorld():r.type==='record'?renderRecord(r.name):r.type==='inbox'?renderInbox():r.type==='players'?renderPlayers():r.type==='whiteboard'?renderWhiteboard():renderRun();
     workspace.classList.remove('hidden');wire(workspace);initGMNavEnhancements();whiteboardLibrary();if(r.type==='inbox')mountInboxThreads();syncNav(r.type);const crumb=document.getElementById('crumb');if(crumb)crumb.textContent=`Greywake / ${r.type==='record'?r.name:r.type.toUpperCase()}`;
   }
 
