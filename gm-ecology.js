@@ -12,8 +12,8 @@
     },
     'Juvenile Acid Burrower':{
       kind:'Fauna',state:'unrevealed',
-      summary:'Established Greywake creature; juvenile form recorded. Wider ecology remains undefined.',
-      detail:'<p><strong>Established:</strong> Juvenile Acid Burrowers are part of the live Greywake ecology catalogue.</p><p>Their exact ecology, adult form, territory and behaviour are not yet safely consolidated. Preserve that uncertainty until established in play or explicitly canonised.</p>'
+      summary:'Juvenile burrowing insect with digging claws and acidic blood; wider ecology remains undefined.',
+      detail:'<p><strong>Established:</strong> The juvenile Acid Burrower is an insect with digging claws and acidic blood. The juvenile specimen is roughly goat-sized.</p><p><strong>Rules note:</strong> Stalking Arachnid is used only as the Daggerheart Beastform mechanical template; it is not the creature’s biological classification.</p><p>Adult size, exact acid chemistry, territory, life cycle and wider behaviour remain undefined. Do not add webbing, adhesive mucus or sticky restraint behaviour.</p>'
     },
     'Drywalker':{
       kind:'Fauna',state:'unrevealed',
