@@ -177,7 +177,7 @@
     const use = firstSectionText(source, ['Game function', 'Encounter use', 'Daggerheart use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : isDeferred ? 'Retained design reference only; not active Greywake canon.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : hasAdversaryReference ? 'Daggerheart adversary reference recorded; full stat values are not present in this note.' : beastform ? 'Recorded Beastform expression.' : (type === 'beast' || /working animal/.test(roleFor(type,tags,source,fm.status))) ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
     const habitat = firstSectionText(source, ['Habitat', 'Shelter', 'Geographic placement']);
     const tagsTier = (tags.find(x => /^tier-[1-4]$/i.test(x)) || '').replace(/^tier-/i, '');
-    const hazardFirst = statText.match(/Daggerheart use:\s*Tier\s+([1-4])\s+hazard[- ]first/i);
+    const hazardFirst = statText.match(/Tier\s+([1-4])\s+hazard[- ]first/i);
     const tier = hasStats && tierMatch ? 'Tier ' + tierMatch[1] + ' · ' + tierMatch[2]
       : hasStats ? (tagsTier ? 'Tier ' + tagsTier + ' adversary' : 'Adversary profile')
       : isDeferred ? 'Deferred design · no active profile'
