@@ -154,7 +154,7 @@
     const boundaries = sectionBody(indexSource, ['Niche boundaries still open']);
     const detailMap = new Map();
     for (const line of boundaries.split(/\r?\n/)) {
-      const m = line.match(/^\s*-\s*\*\*(.+?)\*\*:\s*(.+)$/);
+      const m = line.match(/^\s*-\s*\*\*(.+?):\*\*\s*(.+)$/);
       if (m) detailMap.set(m[1].toLowerCase(), cleanText(m[2]));
     }
     const out = [];
