@@ -82,6 +82,7 @@
       if (!line) { if (block.length) break; else continue; }
       if (/^!\[\[/.test(line) || /^\[![a-z-]+\]/i.test(line)) continue;
       if (/^(?:\*\*)?(?:Canon status|Broad group|Family\/common group|Type|Daggerheart(?:\s|:)|Beastform|Geographic placement|Typical juvenile size|Overall size|Body length|Wingspan|Current status)\b/i.test(line)) continue;
+      if (/^(?:\*\*Daggerheart\b|Daggerheart\s+(?:Beastform|adversary|use):)/i.test(line)) continue;
       if (/^>\s*(?:\[!important\]|(?:\*\*)?(?:Status|Canon status|Mixed reference|Deferred\/rejected design|Authority)\b)/i.test(line)) continue;
       if (/^>\s*/.test(line)) { block.push(line.replace(/^>\s?/, '')); continue; }
       if (/^\*\*(?:Tier|Difficulty|Thresholds|HP|Stress|ATK|Damage)\b/i.test(line)) continue;
