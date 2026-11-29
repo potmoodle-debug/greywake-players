@@ -108,6 +108,67 @@ function behaviourPhases(guidance) {
   return phases;
 }
 
+function plainText(value) {
+  return String(value || '').replace(/\*\*/g,'').replace(/\*/g,'').replace(/`([^`]+)`/g,'$1').replace(/\s+/g,' ').trim();
+}
+
+function splitObservations(value) {
+  return String(value || '').replace(/\s+/g,' ').split(/;\s*|(?<=[.!?])\s+/).map(plainText).filter(Boolean);
+}
+
+function behaviourProfile(body) {
+  const clauses = splitObservations(body);
+  let temperament = '';
+  const cards = [];
+  for (const clause of clauses) {
+    if (!temperament && /^(?:wary|curious|inquisitive|defensive|territorial|shy|aggressive|docile|cautious|social|solitary)\b/i.test(clause) &&
+        !/\b(?:turns|freezes|retreats|attacks|protects|hunts|feeds|moves|remembers|warns|strikes)\b/i.test(clause)) {
+      temperament = clause.replace(/[.!?]+$/, '');
+      continue;
+    }
+    let label = 'Typical behaviour', mark = '◈';
+    if (/turns stones|investigat|forag|feed|search|root|crevice/i.test(clause)) { label = 'Foraging'; mark = '⌕'; }
+    else if (/freez|detect|listen|watch|notice|traveller|movement/i.test(clause)) { label = 'Sensing danger'; mark = '◎'; }
+    else if (/retreat|withdraw|flee|escape|approach/i.test(clause)) { label = 'Withdrawal'; mark = '↗'; }
+    else if (/corner|armou?r|warning|warn|guttural|defensive|present/i.test(clause)) { label = 'Warning display'; mark = '△'; }
+    else if (/attack|strike|claw|bite|charge|fight/i.test(clause)) { label = 'If attacked'; mark = '↯'; }
+    else if (/mother|young|nest|offspring|solitary|group|herd|pack|pair/i.test(clause)) { label = 'Social behaviour'; mark = '⌂'; }
+    else if (/remember|familiar|territor|feeding ground|route/i.test(clause)) { label = 'Memory & territory'; mark = '⌖'; }
+    cards.push({label,mark,text:clause.replace(/[.!?]+$/, '')});
+  }
+  return {temperament,cards};
+}
+
+function fieldSignProfile(body) {
+  const clauses = splitObservations(body);
+  if (!clauses.length) return {evidence:[],notes:[]};
+  const first = clauses.shift().replace(/[.!?]+$/, '');
+  const evidence = first.split(/,|\band\b/i).map(item=>item.trim()).filter(Boolean);
+  const notes = clauses.map(text => {
+    let label = 'Field interpretation', mark = '⌕';
+    if (/distinguish|track|feeding|scavenging|excavation/i.test(text)) { label = 'Read the evidence'; mark = '◎'; }
+    else if (/salvage|masonry|claim|digging|undermin/i.test(text)) { label = 'Site implications'; mark = '⌖'; }
+    else if (/shed plate|craft|material|reinforc/i.test(text)) { label = 'Useful material'; mark = '◇'; }
+    else if (/meren|medicinal|medical|application established/i.test(text)) { label = 'Possible relevance'; mark = '＋'; }
+    return {label,mark,text:text.replace(/[.!?]+$/, '')};
+  });
+  return {evidence,notes};
+}
+
+function runningReminders(guidance) {
+  const text = String(guidance || '').replace(/\s+/g,' ').trim();
+  const firstPeriod = text.indexOf('.');
+  const remainder = firstPeriod >= 0 ? text.slice(firstPeriod + 1).trim() : '';
+  return splitObservations(remainder).map(text => {
+    let label = 'GM reminder', mark = '◈';
+    if (/do not pursue|fleeing/i.test(text)) { label = 'Pursuit'; mark = '↗'; }
+    else if (/telegraph|structural danger|observation from safety/i.test(text)) { label = 'Signal danger'; mark = '△'; }
+    else if (/armou?r|threshold/i.test(text)) { label = 'Defence'; mark = '⬡'; }
+    else if (/no automatic|no forced|no guaranteed|beastform|thirst-marrow/i.test(text)) { label = 'Keep outcomes open'; mark = '◇'; }
+    return {label,mark,text:text.replace(/[.!?]+$/, '')};
+  });
+}
+
 function defaultMarkdown(value) {
   const text = esc(value).replace(/\r?\n/g, '<br>');
   return text ? '<p>' + text + '</p>' : '';
@@ -146,6 +207,9 @@ function render(options) {
   const features = parseFeatures(statBody);
   const running = subsection(statBody, 'Running guidance');
   const phases = behaviourPhases(running);
+  const behaviourData = behaviourProfile(behaviour ? behaviour.body : '');
+  const fieldSignData = fieldSignProfile(fieldSigns ? fieldSigns.body : '');
+  const reminders = runningReminders(running);
   const fixedStats = ['Difficulty','Thresholds','HP','Stress','ATK','Damage'];
   const stats = fixedStats.filter(key => values[key]).map(key => ({label:key,value:values[key]}));
   const attack = Object.entries(values).find(([key]) => !fixedStats.includes(key) && !/^(motives & tactics|experiences)$/i.test(key));
@@ -192,17 +256,20 @@ function render(options) {
       '</section>'
     : '';
 
+  const phaseMarks = {UNDISTURBED:'⌕',ALERTED:'◎',THREATENED:'△',CORNERED:'↯'};
   const phaseStrip = phases.length
-    ? '<section class="gw-guide-behaviour"><header><small>BEHAVIOUR AT A GLANCE</small><span>Observe · interpret · respond</span></header><div>' + phases.map(phase => '<article><small>' + esc(phase.state) + '</small><p>' + esc(phase.action) + '</p></article>').join('') + '</div></section>'
+    ? '<section class="gw-guide-run-sequence"><header><div><small>AT THE TABLE</small><h3>Response sequence</h3></div><span>How the creature escalates</span></header><div class="gw-guide-run-sequence-grid">' + phases.map((phase,index) => '<article><div class="gw-guide-sequence-top"><span>' + (index+1) + '</span><strong>' + (phaseMarks[phase.state] || '◈') + '</strong></div><small>' + esc(phase.state) + '</small><p>' + esc(phase.action) + '</p></article>').join('') + '</div></section>'
     : '';
 
-  const guidance = running
-    ? '<details class="gw-guide-details"><summary>Running guidance</summary><div>' + markdown(running) + '</div></details>'
+  const guidance = reminders.length
+    ? '<section class="gw-guide-reminders"><header><small>GM QUICK CUES</small><span>Keep these boundaries in view</span></header><div>' + reminders.map(item => '<article><span>' + item.mark + '</span><div><small>' + esc(item.label) + '</small><p>' + esc(item.text) + '</p></div></article>').join('') + '</div></section>'
     : '';
 
   const lore = [];
   if (appearance && appearance.body) lore.push(renderSection(appearance, markdown, 'gw-guide-lore-section'));
   if (ecology && ecology.body) lore.push(renderSection(ecology, markdown, 'gw-guide-lore-section'));
+  if (behaviour && behaviour.body) lore.push(renderSection(behaviour, markdown, 'gw-guide-lore-section'));
+  if (fieldSigns && fieldSigns.body) lore.push(renderSection(fieldSigns, markdown, 'gw-guide-lore-section'));
   if (preparation && preparation.body) lore.push(renderSection(preparation, markdown, 'gw-guide-lore-section'));
   if (boundaries && boundaries.body) lore.push(renderSection(boundaries, markdown, 'gw-guide-lore-section'));
   const known = new Set([appearance,ecology,behaviour,fieldSigns,preparation,boundaries,adversary].filter(Boolean));
@@ -220,8 +287,12 @@ function render(options) {
     '<div class="gw-guide-content">' +
     (adversary ? '<div class="gw-guide-stat-heading"><div><small>APPROVED ADVERSARY PROFILE</small><h3>' + esc(tier ? 'Tier ' + tier[1] + ' · ' + tier[2].trim() : 'Creature mechanics') + '</h3></div><span>GM REFERENCE</span></div>' : '') +
     statGrid + attackLine + motivePanel + featureGrid +
-    (behaviour && behaviour.body ? '<section class="gw-guide-summary"><header><small>BEHAVIOUR</small></header>' + markdown(behaviour.body) + '</section>' : '') +
-    (fieldSigns && fieldSigns.body ? '<section class="gw-guide-field-signs"><header><small>FIELD SIGNS</small><h3>What to look for</h3></header>' + markdown(fieldSigns.body) + '</section>' : '') +
+    (behaviourData.temperament || behaviourData.cards.length ? '<section class="gw-guide-behaviour-profile"><header><div><small>FIELD OBSERVATIONS</small><h3>Behaviour</h3></div><span>' + behaviourData.cards.length + ' observations</span></header>' +
+      (behaviourData.temperament ? '<div class="gw-guide-temperament"><span>◆</span>' + esc(behaviourData.temperament) + '</div>' : '') +
+      '<div class="gw-guide-behaviour-grid">' + behaviourData.cards.map(item => '<article><span class="gw-guide-observation-mark">' + item.mark + '</span><div><small>' + esc(item.label) + '</small><p>' + esc(item.text) + '</p></div></article>').join('') + '</div></section>' : '') +
+    (fieldSignData.evidence.length || fieldSignData.notes.length ? '<section class="gw-guide-field-signs"><header><div><small>TRACKS & TRACE EVIDENCE</small><h3>Field signs</h3></div><span>' + fieldSignData.evidence.length + ' primary signs</span></header>' +
+      (fieldSignData.evidence.length ? '<div class="gw-guide-evidence-strip">' + fieldSignData.evidence.map((item,index) => '<div><span>' + ['⌁','▧','⌖','◇'][index%4] + '</span><strong>' + esc(item) + '</strong></div>').join('') + '</div>' : '') +
+      (fieldSignData.notes.length ? '<div class="gw-guide-field-note-grid">' + fieldSignData.notes.map(item => '<article><span>' + item.mark + '</span><div><small>' + esc(item.label) + '</small><p>' + esc(item.text) + '</p></div></article>').join('') + '</div>' : '') + '</section>' : '') +
     phaseStrip + guidance + caution + loreDetails +
     '<div class="gw-guide-source-status">' + (approval ? esc(approval) : esc(doc.intro || 'Private Greywake creature record.')) + '</div>' +
     '</div></article>';
