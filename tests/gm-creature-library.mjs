@@ -29,7 +29,7 @@ const cacklemaw = [
   '- Cacklemaw Hunter — Tier 1 Skulk',
   '- Cacklemaw Scavenger — Tier 1 Minion',
   '- Circling Cacklemaw Pack — Tier 1 Horde'
-].join('\\n');
+].join('\n');
 const cacklemawRecord = L.parseRecord('06 Creatures and Beasts/Cacklemaw.md',cacklemaw);
 assert.equal(cacklemawRecord.hasStats,false);
 assert.equal(cacklemawRecord.tier,'Tier 1 variants · 4 roles noted');
@@ -39,7 +39,7 @@ const foldling = [
   '# Foldling','## Ecology','A scavenger and insectivore adapted to deep ruins.',
   '## Behaviour','It avoids people rather than hunting them.',
   '## Beastform expression','Agile Scout.'
-].join('\\n');
+].join('\n');
 assert.equal(L.parseRecord('06 Creatures and Beasts/Foldling.md',foldling).role,'Scavenger / insectivore');
 
 const siltmouth = [
@@ -47,7 +47,7 @@ const siltmouth = [
   '# Siltmouth Burrower','## Core ecological truth','Sediment-feeding omnivore.',
   '## Game function','Tier 1 hazard-first; Tier 1 Standard adversary only when exposed or cornered.',
   '## Behaviour','Not a territorial predator; surface-averse.'
-].join('\\n');
+].join('\n');
 const siltRecord = L.parseRecord('06 Creatures and Beasts/Siltmouth Burrower.md',siltmouth);
 assert.equal(siltRecord.role,'Terrain hazard / burrower');
 assert.equal(siltRecord.tier,'Tier 1 hazard-first · no full adversary profile');
@@ -56,7 +56,7 @@ const deferredForm = [
   '---','type: design-record','canon: false','status: deferred','canon_role: deferred-design',
   'tags: [greywake, creature-design, fauna, druid-form]','---',
   '# Resin-Lurker','## Retained concept','An earlier proposed Tier 1 Stalking Arachnid expression.'
-].join('\\n');
+].join('\n');
 assert.equal(L.parseRecord('06 Creatures and Beasts/Resin-Lurker.md',deferredForm).beastform,false);
 
 const shared = [

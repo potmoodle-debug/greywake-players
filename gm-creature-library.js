@@ -90,7 +90,7 @@
     if (type === 'beast') return 'Working animal / companion';
     if (type === 'creature-taxon') return 'Family / taxon';
     if (status === 'resolved-encounter-reference') return 'Encounter group';
-    if (/hazard-first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
+    if (/hazard[\\s-]+first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
     if (/forager|omnivore/.test(text)) return 'Forager / omnivore';
     if (/\bscavenger\b|insectivore|carrion/.test(text)) return 'Scavenger / insectivore';
     if (/pursuit-predator|pack-predator|\bpredator\b/.test(text)) return 'Predator';
@@ -151,7 +151,7 @@
       : hasStats ? (tagsTier ? 'Tier ' + tagsTier + ' adversary' : 'Adversary profile')
       : isDeferred ? 'Deferred design · no active profile'
       : hazardFirst ? 'Tier ' + hazardFirst[1] + ' hazard-first · no full adversary profile'
-      : tierRoles.length > 1 ? tierRoles[0].split(' ')[0] + ' variants · ' + tierRoles.length + ' roles noted'
+      : tierRoles.length > 1 ? tierRoles[0].split(' ').slice(0,2).join(' ') + ' variants · ' + tierRoles.length + ' roles noted'
       : tierRoles.length === 1 ? tierRoles[0] + ' noted · no full stat block'
       : beastform ? (tagsTier ? 'Tier ' + tagsTier + ' Beastform' : 'Beastform')
       : 'No adversary profile';
