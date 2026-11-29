@@ -65,6 +65,8 @@ jobs:
         working-directory: pr
         run: |
           node tests/smoke.mjs
+          node tests/greywake-market-contract.mjs
+          node tests/player-preview-routes.mjs
           node tests/p1-navigation.mjs
           node tests/personal-content.mjs
           node tests/p4-shared-campaign.mjs

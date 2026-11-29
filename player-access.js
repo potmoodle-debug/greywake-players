@@ -1,11 +1,14 @@
 (() => {
   const STORAGE_KEY = 'greywake-player-view-v1';
   const PREVIEW_KEY = 'greywake-gm-preview-v1';
+  const ACCESS_KEY = 'greywake-access-code-v2';
+  const AUTH_API_URL = 'https://tmqxxgzqiccclcjagdsh.supabase.co/functions/v1/live-session-state';
+  const AUTH_API_KEY = 'sb_publishable_zML4qGtgQgMALEXFJn501w_1imfz8wl';
   const USERS = {
-    martin: { label: 'Martin', character: 'Marek', code: 'MAREK', role: 'player' },
-    carla: { label: 'Carla', character: 'Velmira', code: 'VELMIRA', role: 'player' },
-    ritchie: { label: 'Ritchie', character: 'Odie', code: 'ODIE', role: 'player' },
-    gm: { label: 'GM', character: 'GM', code: 'GREYWAKE', role: 'gm' }
+    martin: { label: 'Martin', character: 'Marek', slug: 'marek', role: 'player' },
+    carla: { label: 'Carla', character: 'Velmira', slug: 'velmira', role: 'player' },
+    ritchie: { label: 'Ritchie', character: 'Odie', slug: 'odie', role: 'player' },
+    gm: { label: 'GM', character: 'GM', slug: 'gm', role: 'gm' }
   };
 
   const PREVIEW_RESOURCE_KEYS = new Set([
@@ -41,7 +44,8 @@
 
   function current() {
     const key = storedOwnerKey();
-    return key ? { key, ...USERS[key] } : null;
+    const code = sessionStorage.getItem(ACCESS_KEY);
+    return key && code ? { key, ...USERS[key], code } : null;
   }
 
   function storedPreviewKey() {
@@ -52,9 +56,10 @@
 
   let gmPreviewKey = storedPreviewKey();
 
-  function setCurrent(key) {
-    if (!USERS[key]) return;
+  function setCurrent(key, code) {
+    if (!USERS[key] || typeof code !== 'string' || code.length < 24) return;
     localStorage.setItem(STORAGE_KEY, key);
+    sessionStorage.setItem(ACCESS_KEY, code);
     sessionStorage.removeItem(PREVIEW_KEY);
     gmPreviewKey = null;
     // Start each newly selected identity at Home with a fresh player view.
@@ -63,6 +68,7 @@
 
   function clearCurrent() {
     sessionStorage.removeItem(PREVIEW_KEY);
+    sessionStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(STORAGE_KEY);
     location.reload();
   }
@@ -257,7 +263,7 @@
         <div class="tower-mark gate-tower"></div>
         <div class="eyebrow">GREYWAKE PLAYER ARCHIVE</div>
         <h1 id="playerGateTitle">Who is entering?</h1>
-        <p id="playerGateDescription">Choose your name, then enter your character name as the access code.</p>
+        <p id="playerGateDescription">Choose your name, then enter the private access code supplied by the GM.</p>
         <div class="player-choice-grid">
           <button type="button" data-user="martin"><strong>Martin</strong><span>Marek</span></button>
           <button type="button" data-user="carla"><strong>Carla</strong><span>Velmira</span></button>
@@ -267,7 +273,7 @@
         <form id="playerCodeForm" class="player-code-form hidden">
           <div id="chosenPlayer" class="chosen-player"></div>
           <label for="playerCode">Access code</label>
-          <input id="playerCode" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+          <input id="playerCode" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
           <button type="submit">Enter Greywake</button>
           <div id="codeError" class="code-error" aria-live="polite"></div>
         </form>
@@ -289,19 +295,39 @@
       });
     });
 
-    document.getElementById('playerCodeForm').addEventListener('submit', event => {
+    document.getElementById('playerCodeForm').addEventListener('submit', async event => {
       event.preventDefault();
       if (!selected) return;
       const input = document.getElementById('playerCode');
-      const typed = input.value.trim().toUpperCase();
-      if (typed === USERS[selected].code) {
+      const submit = document.querySelector('#playerCodeForm button[type="submit"]');
+      const typed = input.value.trim();
+      if (typed.length < 24 || typed.length > 128) {
+        document.getElementById('codeError').textContent = 'Enter the private access code supplied by the GM.';
+        input.select();
+        return;
+      }
+      if (submit) { submit.disabled = true; submit.textContent = 'Checking…'; }
+      try {
+        const response = await fetch(AUTH_API_URL, {
+          method: 'GET',
+          headers: {
+            apikey: AUTH_API_KEY,
+            'x-greywake-character': USERS[selected].slug,
+            'x-greywake-code': typed
+          },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('Access code was not accepted.');
+        await response.json();
         shell?.removeAttribute('inert');
         shell?.removeAttribute('aria-hidden');
         gate.remove();
-        setCurrent(selected);
-      } else {
-        document.getElementById('codeError').textContent = 'That code does not match this player.';
+        setCurrent(selected, typed);
+      } catch (_error) {
+        document.getElementById('codeError').textContent = 'That access code was not accepted. Check it and try again.';
         input.select();
+      } finally {
+        if (submit) { submit.disabled = false; submit.textContent = 'Enter Greywake'; }
       }
     });
 
@@ -315,9 +341,27 @@
       return;
     }
     gmPreviewKey = storedPreviewKey();
-    if (owner.key === 'gm' && gmPreviewKey) applyView({ key: gmPreviewKey, ...USERS[gmPreviewKey] });
+    if (owner.key === 'gm' && gmPreviewKey) applyView({ key: gmPreviewKey, ...USERS[gmPreviewKey], code: owner.code, authCharacter: 'gm' });
     else applyView(owner);
   }
+
+  // Centralise identity headers for every Greywake Edge Function request.
+  // During GM preview the GM credential is retained, while x-greywake-view
+  // scopes read-only responses to the selected player perspective.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    const requestUrl = typeof input === 'string' ? input : input?.url || '';
+    const owner = current();
+    if (!owner || !String(requestUrl).includes('/functions/v1/')) return nativeFetch(input, init);
+    const headers = new Headers(input instanceof Request ? input.headers : undefined);
+    new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
+    const previewing = owner.key === 'gm' && gmPreviewKey && USERS[gmPreviewKey];
+    headers.set('x-greywake-character', previewing ? USERS[gmPreviewKey].slug : owner.slug);
+    headers.set('x-greywake-code', owner.code);
+    if (previewing) headers.set('x-greywake-view', USERS[gmPreviewKey].slug);
+    else headers.delete('x-greywake-view');
+    return nativeFetch(input, { ...init, headers });
+  };
 
   // This script is deferred and loaded after the page markup, so initialize now.
   // Later player scripts then see the correct role from their first execution.
