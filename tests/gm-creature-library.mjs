@@ -20,7 +20,8 @@ assert.equal(parsed.statusLabel,'GM-only');
 assert.equal(parsed.hasStats,true);
 assert.equal(parsed.tier,'Tier 1 · Bruiser');
 assert.equal(parsed.beastform,false);
-assert.equal(parsed.summary,'A territorial movement problem.');
+assert.equal(parsed.summary,'An armoured desert omnivore.');
+assert.equal(parsed.use,'A territorial movement problem.');
 
 const cacklemaw = [
   '---','type: creature','tags: [greywake, creature, fauna, pursuit-predator]','---',
