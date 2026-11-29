@@ -69,6 +69,27 @@
     }
     return cleanText(block.join(' '));
   }
+  function introText(source) {
+    const lines = bodyOnly(source).split(/\r?\n/);
+    let started = false, block = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!started) {
+        if (/^#\s+/.test(line)) started = true;
+        continue;
+      }
+      if (/^#{2,4}\s+/.test(line)) break;
+      if (!line) { if (block.length) break; else continue; }
+      if (/^!\[\[/.test(line) || /^\[![a-z-]+\]/i.test(line)) continue;
+      if (/^\*\*(?:Canon status|Daggerheart Beastform|Daggerheart adversary)\b/i.test(line)) continue;
+      if (/^>\s*\[!important\]/i.test(line) || /^>\s*\*\*Status:/i.test(line)) continue;
+      if (/^>\s*/.test(line)) continue;
+      if (/^\*\*(?:Tier|Difficulty|Thresholds|HP|Stress|ATK|Damage)\b/i.test(line)) continue;
+      block.push(line);
+    }
+    return cleanText(block.join(' '));
+  }
+
   function firstSectionText(source, names) {
     for (const name of names) {
       const value = firstTextBlock(sectionBody(source, [name]));
@@ -150,9 +171,9 @@
     else if (shared) statusLabel = 'Player-shared';
     else if (fm.audience === 'gm' || fm.publish === false) statusLabel = 'GM-only';
     const category = isDeferred ? 'deferred' : isHistorical ? 'historical' : type === 'beast' ? 'working' : type === 'creature-taxon' || fm.status === 'resolved-encounter-reference' ? 'groups' : 'species';
-    const summary = firstSectionText(source, ['Game function', 'Encounter use', 'Behaviour and escalation', 'Ecology', 'Behaviour', 'Anatomy and appearance', 'Appearance', 'Overview']) || firstTextBlock(bodyOnly(source)) || 'No concise description is recorded.';
-    const use = firstSectionText(source, ['Game function', 'Encounter use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : hasAdversaryReference ? 'Daggerheart adversary reference recorded; full stat values are not present in this note.' : beastform ? 'Recorded Beastform expression.' : type === 'beast' ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
-    const habitat = firstSectionText(source, ['Habitat', 'Shelter', 'Ecology']);
+    const summary = introText(source) || firstSectionText(source, ['Anatomy and appearance', 'Appearance', 'Ecology', 'Habitat and behaviour', 'Behaviour and use', 'Behaviour', 'Place in Greywake', 'Known feeding ecology', 'Core ecological truth', 'Retained concept', 'Size and scale', 'Game function', 'Overview']) || firstTextBlock(bodyOnly(source)) || 'No concise description is recorded.';
+    const use = firstSectionText(source, ['Game function', 'Encounter use', 'Pressure in play', 'Practical Greywake knowledge']) || (hasStats ? 'Approved Daggerheart adversary profile.' : isDeferred ? 'Retained design reference only; not active Greywake canon.' : tierRoles.length > 1 ? 'Several adversary variants are named here; open the linked profile notes for their individual mechanics.' : hasAdversaryReference ? 'Daggerheart adversary reference recorded; full stat values are not present in this note.' : beastform ? 'Recorded Beastform expression.' : (type === 'beast' || /working animal/.test(roleFor(type,tags,source,fm.status))) ? 'Working animal or companion.' : 'Field creature; no adversary profile recorded.');
+    const habitat = firstSectionText(source, ['Habitat', 'Shelter', 'Geographic placement']);
     const tagsTier = (tags.find(x => /^tier-[1-4]$/i.test(x)) || '').replace(/^tier-/i, '');
     const hazardFirst = statText.match(/Daggerheart use:\s*Tier\s+([1-4])\s+hazard[- ]first/i);
     const tier = hasStats && tierMatch ? 'Tier ' + tierMatch[1] + ' · ' + tierMatch[2]
@@ -167,7 +188,7 @@
     const placement = placementFor(source);
     const aliases = Array.isArray(fm.aliases) ? fm.aliases.join(' ') : String(fm.aliases || '');
     const searchable = [title, aliases, tags.join(' '), summary, use, habitat, cleanText(bodyOnly(source))].join(' ').toLowerCase();
-    return {id:path,path,title,type,tags,aliases,summary:summary.slice(0,320),use:use.slice(0,260),habitat:habitat.slice(0,180),statusLabel,category,role:roleFor(type,tags,source,fm.status),hasStats,hasAdversaryReference,beastform,tier,placement,imagePath:imagePaths(source)[0]||'',searchable,isDeferred,isHistorical,indexOnly:false};
+    return {id:path,path,title,type,tags,aliases,summary:summary.slice(0,220),use:use.slice(0,170),habitat:habitat.slice(0,150),statusLabel,category,role:roleFor(type,tags,source,fm.status),hasStats,hasAdversaryReference,beastform,tier,placement,imagePath:imagePaths(source)[0]||'',searchable,isDeferred,isHistorical,indexOnly:false};
   }
 
   function parseIndexEntries(indexSource, existingNames = []) {
