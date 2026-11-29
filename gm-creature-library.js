@@ -122,7 +122,8 @@
     const isCreature = ['creature', 'beast', 'creature-taxon'].includes(type) || /(?:^|\s|\/)creature(?:\s|$|\/)|\bfauna\b/.test(tagText);
     if (!isCreature || type === 'flora' || /index|pipeline|template|harvesting/i.test(path.split('/').at(-1))) return null;
 
-    const hasStats = /Difficulty\s*:\s*\d+/i.test(source) && /(?:HP|Hit Points)\s*:\s*\d+/i.test(source) && /Stress\s*:\s*\d+/i.test(source) && /Thresholds\s*:\s*[\d/]+/i.test(source);
+    const statText = cleanText(bodyOnly(source));
+    const hasStats = /Difficulty\s*:\s*\d+/i.test(statText) && /(?:HP|Hit Points)\s*:\s*\d+/i.test(statText) && /Stress\s*:\s*\d+/i.test(statText) && /Thresholds\s*:\s*[\d/]+/i.test(statText);
     const tierMatch = source.match(/\bTier\s+([1-4])(?:\s*[·:–-]\s*|\s+)(Bruiser|Skulk|Standard|Horde|Leader|Solo)\b/i);
     const explicitNoForm = /cannot Beastform|not a valid Beastform|Beastform:\s*\*\*No\*\*/i.test(source);
     const beastform = !explicitNoForm && (tagText.includes('druid-form') || /## Beastform expression/i.test(source) || /\bBeastform\b.{0,100}\b(?:Agile Scout|Nimble Grazer|Household Friend|Pack Predator|Aquatic Scout|Stalking Arachnid)\b/i.test(source));
