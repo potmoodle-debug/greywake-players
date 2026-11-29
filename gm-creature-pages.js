@@ -137,12 +137,21 @@
       ]
     },
     'Juvenile Acid Burrower':{
-      type:'Burrowing creature · juvenile form',status:'Established · DM only',
-      habitat:'Not yet consolidated',tells:'Not yet consolidated.',behaviour:'Not yet consolidated.',pressure:'Not yet consolidated.',
-      practical:'Only the juvenile form is currently established in the live ecology catalogue.',
-      hidden:'Adult form, lifecycle, territory and detailed behaviour remain undefined.',
-      encounter:'Do not invent adult traits or ecology from the name alone.',ecology:'Wider ecology remains open.',
-      reveals:[['signs','Signs','You find evidence that something has moved beneath or through the ground here.'],['seen','Seen','You see a juvenile burrowing creature.'],['identified','Identified','It is a Juvenile Acid Burrower.'],['practical','Studied','You have reliable first-hand observations of this juvenile specimen; record only what the scene actually established.']]
+      type:'Predator · juvenile burrower',status:'Encounter active · DM only',
+      habitat:'Observed beneath old masonry in the western Open Houses; wider range unconfirmed.',
+      tells:'Roughly goat-sized arachnid form with digging claws and glossy, adhesive acidic mucus; erupts from beneath masonry.',
+      behaviour:'Bursts out from beneath loose stone and uses adhesive mucus to pin prey against the surrounding masonry. It remains close to maintain the restraint.',
+      pressure:'Its emergence can destabilise neglected structures. The mucus can restrain a larger animal; close approach risks being caught in the same secretion.',
+      practical:'Marek has observed one juvenile attack a Hearthshell Forager. The mucus caught the Forager’s forelimbs against the stones. Contact with the ground appears important to its movement and detection, but its sensory range is unknown.',
+      hidden:'The adult form, life cycle, wider habitat, exact acid chemistry, feeding ecology and reproduction remain undefined. The Tier 1 juvenile stat block is an encounter-specific build, not a settled adult baseline.',
+      encounter:'Current specimen is attacking the Hearthshell Forager beneath the western workshop. It appears focused on subduing and dragging prey; do not assume it will immediately turn on the PCs while prey remains available.',
+      ecology:'Only subterranean emergence, digging claws and adhesive acidic mucus are established by this encounter. Wider ecology remains open.',
+      reveals:[
+        ['signs','Signs','A grinding shift comes from beneath the stones; dust falls as something moves below the masonry.'],
+        ['seen','Seen','A roughly goat-sized arachnid-like creature erupts from beneath the stones, using digging claws and glossy, adhesive mucus.'],
+        ['identified','Identified','It is a Juvenile Acid Burrower.'],
+        ['practical','Studied','You have observed it using adhesive acidic mucus to restrain a larger animal. Its exact feeding behaviour and sensory range remain unknown.']
+      ]
     },
     'Drywalker':{
       type:'Fauna · Thirst-Marrow consequence',status:'Established · DM only',
