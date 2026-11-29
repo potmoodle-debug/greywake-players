@@ -81,8 +81,8 @@
       if (/^#{2,4}\s+/.test(line)) break;
       if (!line) { if (block.length) break; else continue; }
       if (/^!\[\[/.test(line) || /^\[![a-z-]+\]/i.test(line)) continue;
-      if (/^\*\*(?:Canon status|Broad group|Family\/common group|Type|Daggerheart|Beastform|Geographic placement|Typical juvenile size|Overall size|Body length|Wingspan|Current status)\b/i.test(line)) continue;
-      if (/^>\s*(?:\[!important\]|\*\*(?:Status|Canon status|Mixed reference|Authority)\b)/i.test(line)) continue;
+      if (/^(?:\*\*)?(?:Canon status|Broad group|Family\/common group|Type|Daggerheart(?:\s|:)|Beastform|Geographic placement|Typical juvenile size|Overall size|Body length|Wingspan|Current status)\b/i.test(line)) continue;
+      if (/^>\s*(?:\[!important\]|(?:\*\*)?(?:Status|Canon status|Mixed reference|Deferred\/rejected design|Authority)\b)/i.test(line)) continue;
       if (/^>\s*/.test(line)) { block.push(line.replace(/^>\s?/, '')); continue; }
       if (/^\*\*(?:Tier|Difficulty|Thresholds|HP|Stress|ATK|Damage)\b/i.test(line)) continue;
       block.push(line);
@@ -116,6 +116,7 @@
     if (/nimble-grazer|(?:^|\s)grazer(?:\s|$)/.test(tagText)) return 'Grazer';
     if (/aquatic-scout|water-system/.test(tagText)) return 'Water-system fauna';
     if (/hazard[\s-]+first|terrain failure|surface-averse|undermining compacted ground/.test(text)) return 'Terrain hazard / burrower';
+    if (/\bviper\b|snake hazard|ambush predator|ambusher/.test(text)) return 'Ambush predator';
     if (/\bscavenger\b|insectivore/.test(text)) return 'Scavenger / insectivore';
     if (/forager|omnivore/.test(text)) return 'Forager / omnivore';
     if (/\bcarrion\b/.test(text)) return 'Scavenger';
