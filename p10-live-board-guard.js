@@ -198,8 +198,8 @@
     if(waterRow.dataset.signature!==waterSig){
       waterRow.dataset.signature=waterSig;
       waterRow.innerHTML=`<div class="live-resource-copy"><span>Water</span><strong>${currentWater}<small> / ${MAX_WATER}</small></strong><em>carried · 1 spent per Short or Long Rest</em></div><div class="live-resource-controls"><button type="button" data-p10-water-delta="-1" ${currentWater<=0?'disabled':''}>−</button><div class="live-resource-pips">${waterPips(currentWater)}</div><button type="button" data-p10-water-delta="1" ${currentWater>=MAX_WATER?'disabled':''}>+</button></div>`;
-      waterRow.querySelectorAll('[data-p10-water-delta]').forEach(b=>b.addEventListener('click',()=>setWater(currentWater+Number(b.dataset.p10WaterDelta||0))));
-      waterRow.querySelectorAll('[data-p10-water-value]').forEach(b=>b.addEventListener('click',()=>{const v=Number(b.dataset.p10WaterValue||0);setWater(currentWater===v?v-1:v);}));
+      waterRow.querySelectorAll('[data-p10-water-delta]').forEach(b=>b.addEventListener('click',()=>setWater(water()+Number(b.dataset.p10WaterDelta||0))));
+      waterRow.querySelectorAll('[data-p10-water-value]').forEach(b=>b.addEventListener('click',()=>{const v=Number(b.dataset.p10WaterValue||0);setWater(water()===v?v-1:v);}));
     }
     const d=damage(),score=Math.max(0,Number(combat()?.armorScore||stat('Armor'))||0),marked=Math.max(0,Math.min(score,Number(d?.armorMarked)||0));
     let armorRow=board.querySelector('.live-resource-armor');
@@ -325,7 +325,7 @@
     if(needsRepair())repair();
     else{
       enforceWaterCap();
-      if(!isMarek())enhanceCompanionActions();
+      if(!isMarek()){ensureCompanionRows();enhanceCompanionActions();}
       ensureEvasionReadout();
       ensureRestButtons();
       ensureSticky();
@@ -354,6 +354,10 @@
     'greywake:companion-resources-changed','greywake:damage-changed','greywake:rest-state-changed',
     'greywake:equipment-state-changed','greywake:beastform-changed','greywake:domain-state-changed'
   ])window.addEventListener(event,schedule);
+  // The board already exists after the first render. Refresh its values in
+  // place as soon as the Rest/Water owner changes or imports them.
+  for(const event of ['greywake:rest-state-changed','greywake:rest-state-imported'])
+    window.addEventListener(event,()=>{if(supported()&&!isMarek()&&onCharacterRoute())ensureCompanionRows();});
   window.addEventListener('hashchange',schedule);
   document.addEventListener('DOMContentLoaded',schedule);
 

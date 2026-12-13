@@ -1,0 +1,60 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const read = file => fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const help=read('character-help.js');
+const helpDocument={createElement:()=>({textContent:'',addEventListener(){},setAttribute(){}})};
+const makeLink=vm.runInNewContext("const GUIDE='guide';"+help.slice(help.indexOf('  function makeLink'),help.indexOf('  function attach'))+';makeLink',{document:helpDocument});
+const tooltip=makeLink('finesse','Finesse');
+assert.equal(tooltip.textContent,'','Decorative markup cannot alter the trait key');
+assert.match(help,/\.gw-help-link::before\{content:"\?"\}/);
+const sheet=read('character-sheet.js');
+const fixtures=vm.runInNewContext(sheet.slice(sheet.indexOf('  const SHEETS'),sheet.indexOf('  function esc'))+';SHEETS');
+const traitCode=read('trait-roller.js');
+for(const [character,trait,total] of [['odie','Finesse',17],['odie','Presence',14],['velmira','Finesse',15],['marek','Agility',18]]){
+ const dice=[2,11], s=fixtures[character];
+ const host={querySelector:()=>null};
+ const panel={querySelector(selector){return selector==='[data-trait-result]'?host:null}};
+ const cards=s.traits.map(([name,value])=>({querySelector(selector){return {textContent:selector==='h4'?name+tooltip.textContent:value}}}));
+ let recorded;
+ const window={crypto:{getRandomValues(arr){arr[0]=dice.shift()}},GreywakeFear:{gainFromPlayerRoll(r){recorded=r}},GreywakeBeastform:{getTraitModifier:()=>3}};
+ const document={querySelectorAll(selector){return selector.includes('.sheet-grid.traits')?cards:[]},getElementById:()=>panel};
+ const body=traitCode.slice(traitCode.indexOf('  const TRAITS'),traitCode.indexOf('  window.GreywakeTraitRoller'));
+ vm.runInNewContext(body+';activeKey=character;performRoll(trait)',{window,document,character,trait});
+ assert.match(host.innerHTML,new RegExp(total+' WITH FEAR'));
+ assert.equal(recorded.total,total);
+}
+
+const waterSource=read('p10-live-board-guard.js');
+assert.match(waterSource,/else\{\s*enforceWaterCap\(\);\s*if\(!isMarek\(\)\)\{ensureCompanionRows\(\);/,'An existing board must be refreshed, not only a rebuilt board');
+let carried=4, visible=0, writes=0;
+const makeButtons=values=>values.map(value=>({dataset:{...value},addEventListener(event,fn){this[event]=fn}}));
+let delta=makeButtons([{p10WaterDelta:'-1'},{p10WaterDelta:'1'}]),pips=makeButtons([{p10WaterValue:'3'},{p10WaterValue:'6'}]);
+const waterRow={dataset:{},querySelectorAll(q){return q.includes('delta')?delta:pips},
+ set innerHTML(v){visible=Number(v.match(/<strong>(\d+)/)[1]);delta=makeButtons([{p10WaterDelta:'-1'},{p10WaterDelta:'1'}]);pips=makeButtons([{p10WaterValue:'3'},{p10WaterValue:'6'}]);}};
+const armorRow={dataset:{},querySelectorAll:()=>[]};
+const board={querySelector:q=>q.includes('water')?waterRow:armorRow};
+const document={querySelector:()=>board};
+const window={GreywakeRest:{setWater(value){carried=value;writes++;render()}}};
+const render=vm.runInNewContext(waterSource.slice(waterSource.indexOf('  function setWater('),waterSource.indexOf('  function actionPanel('))+';ensureCompanionRows',
+ {window,document,water:()=>carried,MAX_WATER:9,combat:()=>null,damage:()=>null,stat:()=>0,isMarek:()=>false});
+render();
+assert.equal(visible,4);
+const plus=delta[1];
+plus.click();
+plus.click();
+assert.equal(visible,6,'Rapid clicks read current Water, not a stale closure');
+delta[0].click();
+assert.equal(visible,5);
+pips[0].click();
+assert.equal(visible,3);
+pips[0].click();
+assert.equal(visible,2);
+assert.equal(writes,5,'No extra writes to repaint');
+carried=7;
+render();
+assert.equal(visible,7,'A cross-device import repaints an existing row');
+assert.equal(writes,5,'A cross-device repaint does not push Water back');
+assert.match(read('rest-system-v2.js'),/function importState[^\n]+greywake:rest-state-imported/);
+assert.match(waterSource,/\['greywake:rest-state-changed','greywake:rest-state-imported'\]/);
+console.log('Player sheet: Odie rolls 17 with Fear on 3 + 12 + Finesse 2; negative/zero and Beastform modifiers, instant Water clicks, and no-write import refresh passed.');

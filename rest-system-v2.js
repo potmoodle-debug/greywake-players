@@ -30,7 +30,7 @@
   function snapshot(){return state?{water:state.water===null?null:Number(state.water),lastRest:state.lastRest||null,restCounter:Number(state.restCounter)||0}:null;}
   function emit(reason){window.dispatchEvent(new CustomEvent('greywake:rest-state-changed',{detail:{key:activeKey,reason,state:snapshot()}}));}
   function commit(next,reason){if(!state)return;Object.assign(state,next);state.water=state.water===null?null:clamp(state.water,0,99);state.restCounter=Math.max(0,Number(state.restCounter)||0);save();render();emit(reason);}
-  function importState(remote){if(!remote)return;ensureState();if(!state)return;state.water=remote.water===null||remote.water===undefined?null:clamp(remote.water,0,99);state.lastRest=remote.lastRest||null;state.restCounter=Math.max(0,Number(remote.restCounter)||0);save();render();}
+  function importState(remote){if(!remote)return;ensureState();if(!state)return;state.water=remote.water===null||remote.water===undefined?null:clamp(remote.water,0,99);state.lastRest=remote.lastRest||null;state.restCounter=Math.max(0,Number(remote.restCounter)||0);save();render();window.dispatchEvent(new CustomEvent('greywake:rest-state-imported',{detail:{key:activeKey,state:snapshot()}}));}
   function setWater(value){ensureState();if(!state)return;commit({water:value===null?null:clamp(value,0,99)},'Set carried Water');}
 
   function ensurePanel(){

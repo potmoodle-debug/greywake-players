@@ -29,6 +29,7 @@
     s.id='gw-character-help-style';
     s.textContent=`
       #characterSheet .gw-help-link{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin-left:5px!important;padding:0!important;border:1px solid rgba(218,196,126,.78)!important;border-radius:50%!important;background:rgba(20,19,14,.92)!important;color:#e6d28f!important;font:800 10px/1 Arial,sans-serif!important;letter-spacing:0!important;text-decoration:none!important;vertical-align:middle!important;opacity:.92!important;box-shadow:0 0 0 1px rgba(0,0,0,.28)!important;cursor:help!important;position:relative;z-index:20}
+      #characterSheet .gw-help-link::before{content:"?"}
       #characterSheet .gw-help-link:hover,#characterSheet .gw-help-link:focus-visible{opacity:1!important;color:#fff0b8!important;border-color:#f0d98b!important;background:#282316!important;outline:2px solid rgba(230,210,143,.22)!important;outline-offset:2px!important}
       #characterSheet .gw-help-host{display:inline-flex!important;align-items:center!important;gap:0!important}
       #characterSheet .gw-help-control{position:relative!important;display:block!important;min-width:0!important}
@@ -49,7 +50,7 @@
     const a=document.createElement('a');
     a.className='gw-help-link';
     a.href=`${GUIDE}#${topic}`;
-    a.textContent='?';
+    // Keep decorative punctuation out of trait and experience names read by the roller.
     a.title=`What is ${label}?`;
     a.setAttribute('aria-label',`Explain ${label}`);
     a.addEventListener('click',e=>e.stopPropagation());

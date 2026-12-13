@@ -83,11 +83,11 @@ if(guard.includes('localStorage.setItem')||guard.includes('greywake:resources:od
 }
 if(/beastform\.js/.test(live)||/beastform\.js/.test(guard))throw new Error('P10 must not replace or load Beastform owner.');
 if(fs.existsSync('p9-inventory-consolidation.js'))throw new Error('Retired shared inventory loader must remain deleted.');
-if(!index.includes('p10-live-play-usability.js?v=p10live10'))throw new Error('P10 live-play usability must be loaded directly by index.html.');
-if(!index.includes('p10-live-board-guard.js?v=p10guard6'))throw new Error('P10 live-board guard must be loaded directly by index.html.');
+if(!index.includes('p10-live-play-usability.js?v=p10live11'))throw new Error('P10 live-play usability must be loaded directly by index.html.');
+if(!index.includes('p10-live-board-guard.js?v=p10guard7'))throw new Error('P10 live-board guard must be loaded directly by index.html.');
 if(!index.includes('velmira-play-view.css?v=velmira3')||!index.includes('velmira-play-view.js?v=velmira3'))throw new Error('Retired Velmira-only skin/shim cache keys must be bumped.');
 if(!index.includes('character-layout-order.js?v=order7'))throw new Error('Shared character layout must load with the current cache key.');
-if(!index.includes('p10-live-play-usability.js?v=p10live10'))throw new Error('P10 must be loaded directly with its current cache key.');
-if(!index.includes('p10-live-board-guard.js?v=p10guard6'))throw new Error('All-PC live board guard must load with its current cache key.');
+if(!index.includes('p10-live-play-usability.js?v=p10live11'))throw new Error('P10 must be loaded directly with its current cache key.');
+if(!index.includes('p10-live-board-guard.js?v=p10guard7'))throw new Error('All-PC live board guard must load with its current cache key.');
 
 console.log('P10 live-play and Marek-style sheet parity checks passed for Marek, Velmira and Odie');
