@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Greywake Live Session Bridge
 // @namespace    greywake
-// @version      0.4.3
+// @version      0.4.4
 // @description  Routes UPDATE GREYWAKE from a designated live-session chat to a designated updater chat, then reports the updater result back to Greywake.
 // @updateURL    https://potmoodle-debug.github.io/greywake-players/tools/greywake-live-bridge.user.js
 // @downloadURL  https://potmoodle-debug.github.io/greywake-players/tools/greywake-live-bridge.user.js
@@ -22,6 +22,9 @@
   const QUEUE_KEY='greywake-live-bridge-update-queue-v1';
   const STATUS_KEY='greywake-live-bridge-status-v1';
   const RESULT_KEY='greywake-live-bridge-last-result-v1';
+  const RUN_CONTEXT_KEY='greywake-live-bridge-run-context-v1';
+  const RUN_MARKER='GREYWAKE_RUN_CONTEXT ';
+  const DAYLIGHT=['Dawn','Early morning','Late morning','Around midday','Early afternoon','Late afternoon','Dusk','Night'];
   const MAX_CHATS=8;
   const isChatGPT=location.hostname==='chatgpt.com';
   const isGreywake=location.hostname==='potmoodle-debug.github.io'&&location.pathname.startsWith('/greywake-players');
@@ -45,11 +48,46 @@
     }).filter(Boolean);
   }
 
+  // Only structured assistant output in the deliberately selected live chat.
+  // This separate record never enters the public API or status/result payloads.
+  function runContextValue(value){
+    if(!value||value.v!==1||typeof value.session!=='string'||typeof value.position!=='string')return null;
+    const session=value.session.trim(),position=value.position.trim();
+    if(!session||session.length>100||position.length>160||/[\r\n]/.test(session+position)||typeof value.estimated!=='boolean')return null;
+    if(value.daylight!==''&&!DAYLIGHT.includes(value.daylight))return null;
+    return {v:1,session,position,daylight:value.daylight,estimated:value.estimated};
+  }
+  function latestRunContext(messages){
+    for(const message of [...messages].reverse()){
+      if(message.role!=='assistant')continue;
+      const marker=message.text.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.startsWith(RUN_MARKER)).at(-1);
+      if(!marker)continue;
+      try{return runContextValue(JSON.parse(marker.slice(RUN_MARKER.length)))}catch{return null}
+    }
+    return null;
+  }
+  function captureRunContext(key,messages){
+    const roles=readObject(ROLES_KEY);
+    if(!key||key!==roles.liveKey||key===roles.updaterKey||key.startsWith('page:'))return;
+    const context=latestRunContext(messages);
+    if(!context)return;
+    const previous=readObject(RUN_CONTEXT_KEY);
+    if(previous.key!==key||JSON.stringify(previous.context)!==JSON.stringify(context))GM_setValue(RUN_CONTEXT_KEY,{key,context});
+  }
+  function emitRunContext(){
+    if(location.hash!=='#/gm-session'||document.body?.dataset.role!=='gm'||document.body?.dataset.gmPreview==='true')return;
+    const roles=readObject(ROLES_KEY), stored=readObject(RUN_CONTEXT_KEY);
+    const context=roles.liveKey&&roles.liveKey!==roles.updaterKey&&stored.key===roles.liveKey?runContextValue(stored.context):null;
+    window.dispatchEvent(new CustomEvent('greywake:run-context',{detail:JSON.stringify(context)}));
+  }
+
   function snapshot(){
     if(!isChatGPT)return;
-    const messages=collectMessages();
-    if(!messages.length)return;
+    const raw=collectMessages();
+    if(!raw.length)return;
     const key=conversationKey(),registry=readObject(REGISTRY_KEY,{});
+    captureRunContext(key,raw);
+    const messages=raw.map(m=>m.role==='assistant'?{...m,text:m.text.split(/\r?\n/).filter(line=>!line.trim().startsWith(RUN_MARKER)).join('\n').trim()}:m).filter(m=>m.text);
     const signature=hash(messages.map(m=>`${m.role}:${m.text}`).join('\n\u241e\n'));
     const previous=registry[key],changed=!previous||previous.signature!==signature;
     registry[key]={key,title:document.title.replace(/\s*[-–—]\s*ChatGPT\s*$/i,'').trim()||'ChatGPT conversation',url:location.href,messageCount:messages.length,messages,signature,seenAt:now(),changedAt:changed?now():(previous.changedAt||now())};
@@ -202,9 +240,14 @@
       if(!document.querySelector('script[data-greywake-live-bridge-test]')){const script=document.createElement('script');script.src='https://potmoodle-debug.github.io/greywake-players/gm-live-bridge-test.js?v=bridge6';script.defer=true;script.dataset.greywakeLiveBridgeTest='true';document.head.appendChild(script)}
       window.addEventListener('greywake:live-bridge-request',event=>{const requestId=event.detail?.requestId||'',chats=Object.values(readObject(REGISTRY_KEY,{})).sort((a,b)=>new Date(b.changedAt)-new Date(a.changedAt));window.dispatchEvent(new CustomEvent('greywake:live-bridge-response',{detail:{requestId,ok:true,chats,roles:rolesWithChats(),status:GM_getValue(STATUS_KEY,{}),result:GM_getValue(RESULT_KEY,{})}}))});
       window.addEventListener('greywake:live-bridge-set-role',event=>{setRole(event.detail?.role,event.detail?.key);window.dispatchEvent(new CustomEvent('greywake:live-bridge-role-set',{detail:{roles:rolesWithChats()}}))});
+      window.addEventListener('greywake:run-context-request',emitRunContext);
+      GM_addValueChangeListener?.(RUN_CONTEXT_KEY,emitRunContext);
+      GM_addValueChangeListener?.(ROLES_KEY,emitRunContext);
+      window.addEventListener('hashchange',()=>setTimeout(emitRunContext,0));
+      emitRunContext();
       GM_addValueChangeListener?.(STATUS_KEY,(_key,_old,value)=>{if(value){window.dispatchEvent(new CustomEvent('greywake:live-bridge-status',{detail:value}));updateButton(value)}});
       GM_addValueChangeListener?.(RESULT_KEY,(_key,_old,value)=>{if(value)window.dispatchEvent(new CustomEvent('greywake:live-bridge-result',{detail:value}))});
-      window.dispatchEvent(new CustomEvent('greywake:live-bridge-ready',{detail:{version:'0.4.3',roles:rolesWithChats()}}));setTimeout(()=>updateButton(GM_getValue(STATUS_KEY,{})),500);
+      window.dispatchEvent(new CustomEvent('greywake:live-bridge-ready',{detail:{version:'0.4.4',roles:rolesWithChats()}}));setTimeout(()=>updateButton(GM_getValue(STATUS_KEY,{})),500);
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startSite,{once:true});else startSite();
   }

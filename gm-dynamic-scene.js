@@ -9,6 +9,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // Private presentation aid: never use a served scene field or a network write
 // for this note. Values stay in the GM's browser, keyed to the live session.
 const CONTEXT='greywake.gm.run.where-when.v1';
+let syncedWhereWhen=null;
 const DAYLIGHT=['Dawn','Early morning','Late morning','Around midday','Early afternoon','Late afternoon','Dusk','Night'];
 function readContext(session){
  try{
@@ -16,30 +17,41 @@ function readContext(session){
   return value&&typeof value==='object'?value:{};
  }catch{return {}}
 }
+function setSyncedContext(event){
+ if(!gm())return;
+ let value;try{value=JSON.parse(event.detail)}catch{return}
+ if(value!==null&&(!value||value.v!==1||typeof value.session!=='string'||typeof value.position!=='string'||value.position.length>160||typeof value.estimated!=='boolean'||(value.daylight!==''&&!DAYLIGHT.includes(value.daylight))))return;
+ if(JSON.stringify(value)===JSON.stringify(syncedWhereWhen))return;
+ syncedWhereWhen=value;
+ document.getElementById('gmWhereWhen')?.remove();
+ schedule();
+}
 function mountContext(host,session){
  let panel=document.getElementById('gmWhereWhen');
  if(!session){panel?.remove();return}
  if(panel?.dataset.session===session)return;
  panel?.remove();
- const saved=readContext(session);
+ const live=syncedWhereWhen?.session===session?syncedWhereWhen:null;
+ const saved=live||readContext(session);
  const position=typeof saved.position==='string'?saved.position:'';
  const daylight=DAYLIGHT.includes(saved.daylight)?saved.daylight:'';
  const estimated=saved.estimated===true;
  const summary=(position,daylight,estimated)=>[position,daylight+(daylight&&estimated?' (estimated)':'')].filter(Boolean).join(' · ')||'Not set for this session';
- panel=document.createElement('details');
+ panel=document.createElement(live?'div':'details');
  panel.id='gmWhereWhen';
  panel.dataset.session=session;
  panel.className='gm-panel full';
  panel.style.cssText='margin-bottom:16px;padding:10px 13px;overflow-wrap:anywhere';
- panel.innerHTML='<summary style="cursor:pointer"><strong>Where &amp; when:</strong> <span data-where-when-summary></span></summary>'+
+ panel.innerHTML=(live?'<div><strong>Where &amp; when:</strong> <span data-where-when-summary></span> <small>· Live Co-DM</small></div>':'<summary style="cursor:pointer"><strong>Where &amp; when:</strong> <span data-where-when-summary></span></summary>'+
   '<form style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px">'+
   '<label>Approximate location <input name="position" type="text" maxlength="160" placeholder="Region, trail or landmark" style="max-width:100%"></label>'+
   '<label>Time of day <select name="daylight"><option value="">Not set</option>'+DAYLIGHT.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
   '<label><input name="estimated" type="checkbox"> Estimated</label>'+
-  '<button type="submit">Save</button><small role="status">Saved in this browser only.</small></form>';
+  '<button type="submit">Save</button><small role="status">Local fallback until the live chat sends context.</small></form>');
  const output=panel.querySelector('[data-where-when-summary]');
- const form=panel.querySelector('form'),fields=form.elements;
  output.textContent=summary(position,daylight,estimated);
+ const form=panel.querySelector('form');
+ if(form){const fields=form.elements;
  fields.position.value=position;fields.daylight.value=daylight;fields.estimated.checked=estimated;
  form.addEventListener('submit',event=>{
   event.preventDefault();
@@ -53,9 +65,10 @@ function mountContext(host,session){
   output.textContent=text;
   panel.open=false;
   panel.querySelector('summary').focus();
- });
+ });}
  const strip=host.closest('#gmOperationsView')?.querySelector('.gm-status-strip');
  if(strip)strip.after(panel);else host.before(panel);
+ if(!live)window.dispatchEvent(new CustomEvent('greywake:run-context-request'));
 }
 function liveSession(scene){
  const key=scene?.session_key||scene?.session;
@@ -75,7 +88,7 @@ window.GreywakeActivateRunCard=async function(card){
 };
 
 function mount(){
- if(!gm()){document.getElementById('gmWhereWhen')?.remove();return;}
+ if(!gm()){document.getElementById('gmWhereWhen')?.remove();syncedWhereWhen=null;return;}
  const host=document.getElementById('gmDynamicScene');if(!host)return;
  const r=remote;const s=r?.scene;
  mountContext(host,liveSession(s));
@@ -124,7 +137,8 @@ document.addEventListener('click',async e=>{
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;mount()})}
 new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('greywake:prep-feed-changed',()=>{const host=document.getElementById('gmDynamicScene');if(host)delete host.dataset.signature;schedule();});
-window.addEventListener('hashchange',()=>{schedule();pull()});
+window.addEventListener('greywake:run-context',setSyncedContext);
+window.addEventListener('hashchange',()=>{if(!gm())syncedWhereWhen=null;schedule();pull()});
 window.addEventListener('greywake:player-ready',()=>{schedule();pull()});
 setInterval(pull,3000);setTimeout(pull,200);
 })();

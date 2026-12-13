@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 
 const bridge=fs.readFileSync('tools/greywake-live-bridge.user.js','utf8');
+const version=bridge.match(/@version\s+(\d+\.\d+\.\d+)/)?.[1];
+if(!version||!bridge.includes("version:'"+version+"'")) throw new Error("Bridge runtime must report its installed version.");
 
 for(const marker of [
-  "@version      0.4.3",
   "RESULT_HEADINGS=['WHAT WAS UPDATED','WHAT COULD NOT BE UPDATED','DECISIONS QUEUED FOR CHRIS LATER']",
   "RESULT_STABLE_MS=6000",
   "transientResult",
