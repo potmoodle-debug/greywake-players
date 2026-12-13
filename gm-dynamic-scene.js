@@ -6,6 +6,61 @@ const KEY='sb_publishable_zML4qGtgQgMALEXFJn501w_1imfz8wl';
 const LOCAL='greywake.live.scene.presentation.v1';
 const gm=()=>document.body.dataset.role==='gm'&&document.body.dataset.gmPreview!=='true'&&location.hash==='#/gm-session';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Private presentation aid: never use a served scene field or a network write
+// for this note. Values stay in the GM's browser, keyed to the live session.
+const CONTEXT='greywake.gm.run.where-when.v1';
+const DAYLIGHT=['Dawn','Early morning','Late morning','Around midday','Early afternoon','Late afternoon','Dusk','Night'];
+function readContext(session){
+ try{
+  const value=JSON.parse(localStorage.getItem(CONTEXT+':'+session)||'null');
+  return value&&typeof value==='object'?value:{};
+ }catch{return {}}
+}
+function mountContext(host,session){
+ let panel=document.getElementById('gmWhereWhen');
+ if(!session){panel?.remove();return}
+ if(panel?.dataset.session===session)return;
+ panel?.remove();
+ const saved=readContext(session);
+ const position=typeof saved.position==='string'?saved.position:'';
+ const daylight=DAYLIGHT.includes(saved.daylight)?saved.daylight:'';
+ const estimated=saved.estimated===true;
+ const summary=(position,daylight,estimated)=>[position,daylight+(daylight&&estimated?' (estimated)':'')].filter(Boolean).join(' · ')||'Not set for this session';
+ panel=document.createElement('details');
+ panel.id='gmWhereWhen';
+ panel.dataset.session=session;
+ panel.className='gm-panel full';
+ panel.style.cssText='margin-bottom:16px;padding:10px 13px;overflow-wrap:anywhere';
+ panel.innerHTML='<summary style="cursor:pointer"><strong>Where &amp; when:</strong> <span data-where-when-summary></span></summary>'+
+  '<form style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px">'+
+  '<label>Approximate location <input name="position" type="text" maxlength="160" placeholder="Region, trail or landmark" style="max-width:100%"></label>'+
+  '<label>Time of day <select name="daylight"><option value="">Not set</option>'+DAYLIGHT.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
+  '<label><input name="estimated" type="checkbox"> Estimated</label>'+
+  '<button type="submit">Save</button><small role="status">Saved in this browser only.</small></form>';
+ const output=panel.querySelector('[data-where-when-summary]');
+ const form=panel.querySelector('form'),fields=form.elements;
+ output.textContent=summary(position,daylight,estimated);
+ fields.position.value=position;fields.daylight.value=daylight;fields.estimated.checked=estimated;
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!gm()||!panel.isConnected||liveSession(remote?.scene)!==session)return;
+  const entry={position:fields.position.value.trim().slice(0,160),daylight:DAYLIGHT.includes(fields.daylight.value)?fields.daylight.value:'',estimated:fields.estimated.checked};
+  try{
+   if(entry.position||entry.daylight)localStorage.setItem(CONTEXT+':'+session,JSON.stringify(entry));
+   else localStorage.removeItem(CONTEXT+':'+session);
+  }catch{form.querySelector('[role="status"]').textContent='Browser storage is unavailable. Nothing was saved.';return}
+  const text=summary(entry.position,entry.daylight,entry.estimated);
+  output.textContent=text;
+  panel.open=false;
+  panel.querySelector('summary').focus();
+ });
+ const strip=host.closest('#gmOperationsView')?.querySelector('.gm-status-strip');
+ if(strip)strip.after(panel);else host.before(panel);
+}
+function liveSession(scene){
+ const key=scene?.session_key||scene?.session;
+ return typeof key==='string'?key.trim():'';
+}
 let remote=null,busy=false,error='',queued=false; let encounters=[], encounterError='', writing=false; const encounterURL='https://tmqxxgzqiccclcjagdsh.supabase.co/functions/v1/gm-encounter-state'; async function encounterRequest(method='GET',body){const res=await fetch(encounterURL,{method,headers:{apikey:KEY,'Content-Type':'application/json','x-greywake-character':'gm','x-greywake-code':'GREYWAKE'},body:body?JSON.stringify(body):undefined,cache:'no-store'});const data=await res.json();if(!res.ok)throw Error(data.error||'Encounter sync failed');return data;}
 let local={};try{local=JSON.parse(localStorage.getItem(LOCAL)||'{}')||{}}catch{}
 function save(){try{localStorage.setItem(LOCAL,JSON.stringify(local))}catch{}}
@@ -20,9 +75,10 @@ window.GreywakeActivateRunCard=async function(card){
 };
 
 function mount(){
- if(!gm())return;
+ if(!gm()){document.getElementById('gmWhereWhen')?.remove();return;}
  const host=document.getElementById('gmDynamicScene');if(!host)return;
  const r=remote;const s=r?.scene;
+ mountContext(host,liveSession(s));
  const signature=JSON.stringify([r?.revision,error,local,encounters,encounterError,writing]);
  if(host.dataset.signature===signature)return;
  host.dataset.signature=signature;
