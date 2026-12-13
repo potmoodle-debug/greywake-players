@@ -19,7 +19,12 @@ function validate(w) {
   check(recap?.category==='Sessions'&&c.Sessions?.includes(r.recapRecord),'Completed recap missing from session archive');
   const numbered=c.Sessions.map(key=>({key,number:Number((d[key]?.title||'').match(/\bSession\s+(\d+)\b/i)?.[1])})).filter(s=>Number.isInteger(s.number));
   check(numbered.some(s=>s.key===r.recapRecord&&s.number===r.completedSession),'Completed recap number does not match metadata');
-  check(!numbered.some(s=>s.number>r.completedSession),'A newer recap exists than the declared completed session');
+  // Recap publication and the GM operational snapshot are separate releases.
+  const archive=w.GREYWAKE_CAMPAIGN_ARCHIVE||{latestRecap:r.recapRecord,completedSession:r.completedSession};
+  check(Number.isInteger(archive.completedSession)&&archive.completedSession>=r.completedSession,'Shared archive falls behind the GM release');
+  check(numbered.some(s=>s.key===archive.latestRecap&&s.number===archive.completedSession),'Declared latest shared recap is missing from the archive');
+  check(!numbered.some(s=>s.number>archive.completedSession),'A newer recap exists than the declared shared archive');
+  check(!/\bin progress\b/i.test(d[archive.latestRecap].title),'Shared recap still labelled in progress');
   check(!/\bin progress\b/i.test(recap.title),'Completed recap still labelled in progress');
   const party=g.activeParty;
   check(Array.isArray(party)&&party.length>0&&new Set(party).size===party.length,'Active party missing or duplicated');
@@ -54,6 +59,12 @@ function loadCurrent(){
 function testFuture(){
   const name='Example PC', recap='Session 42 — Player Recap';
   const w={GREYWAKE_GM_STATE:{release:{completedSession:42,nextSession:43,recapRecord:recap,fear:3},session:'Session 43 next · Fear 3',activeParty:[name],backgroundParty:[],partyLocation:'Example region',sceneTitle:'Opening',sceneDetail:'Open choice',prep:{startingPositions:[{name,location:'Example region',status:'ACTIVE PC'}]}},GREYWAKE_HOME_STATE:{[name.toLowerCase()]:{location:'Example region',chapterRoute:'#/record/'+encodeURIComponent(recap)}},GREYWAKE_DATA:{[name]:{category:'Player Characters'},[recap]:{category:'Sessions',title:'Session 42 — Example'}},GREYWAKE_CATEGORIES:{Sessions:[recap],'Player Characters':[name],People:[]}};
+  validate(w);
+  const later='Session 43 — Player Recap';
+  w.GREYWAKE_DATA[later]={category:'Sessions',title:'Session 43 — Player Recap'};
+  w.GREYWAKE_CATEGORIES.Sessions.push(later);
+  assert.throws(()=>validate(w),/newer recap/);
+  w.GREYWAKE_CAMPAIGN_ARCHIVE={latestRecap:later,completedSession:43};
   validate(w);
   w.GREYWAKE_HOME_STATE[name.toLowerCase()].location='Wrong region';
   assert.throws(()=>validate(w),/starting locations differ/);
